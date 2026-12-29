@@ -504,69 +504,31 @@ const LoginScreen = ({ onLogin }) => {
   };
   return /* @__PURE__ */ React.createElement("div", { className: "fixed inset-0 flex flex-col items-center justify-center p-4 z-50" }, " ", /* @__PURE__ */ React.createElement("div", { className: "modal-industrial w-full max-w-sm p-8 shadow-2xl" }, " ", /* @__PURE__ */ React.createElement("div", { className: "mb-8 text-center" }, " ", /* @__PURE__ */ React.createElement("div", { className: "w-16 h-16 rounded-2xl bg-premium mx-auto mb-4 flex items-center justify-center shadow-lg" }, /* @__PURE__ */ React.createElement(Icons.Scan, { className: "text-white w-8 h-8" })), " ", /* @__PURE__ */ React.createElement("h1", { className: "text-3xl text-[var(--text-main)] font-extrabold tracking-tight" }, "Scanner Pro"), " ", /* @__PURE__ */ React.createElement("p", { className: "text-sm text-[var(--text-soft)] font-medium mt-1" }, "Enter your access code"), " "), " ", /* @__PURE__ */ React.createElement("div", { className: "flex justify-center gap-3 mb-8" }, [0, 1, 2, 3].map((i) => /* @__PURE__ */ React.createElement("div", { key: i, className: `w-3 h-3 rounded-full transition-all duration-150 ${pin.length > i ? "bg-gradient-to-br from-[var(--c-premium-1)] to-[var(--c-premium-2)] scale-110" : "bg-[var(--border-soft)]"}` }))), " ", /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-3 gap-3" }, [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n) => /* @__PURE__ */ React.createElement("button", { key: n, onClick: () => handlePress(n), className: `h-16 w-16 rounded-2xl text-2xl font-bold text-[var(--text-main)] bg-[#F1F4F9] hover:bg-[var(--c-premium-1)] hover:text-white active:scale-95 transition-all duration-150 ${n === 0 ? "col-start-2" : ""}` }, n))), " "), " ");
 };
-const ScannerModal = ({ onScan, onClose, paused }) => {
+const ScannerModal = ({ onScan, onClose }) => {
   const [libMissing, setLibMissing] = useState(false);
-  const [camError, setCamError] = useState("");
-  const qrRef = useRef(null);
-  const readyRef = useRef(false);
-  const lockRef = useRef(false);
-  const lastRef = useRef({ code: "", t: 0 });
-  const pausedRef = useRef(!!paused);
-  const onScanRef = useRef(onScan);
-  onScanRef.current = onScan;
-  const ST = typeof Html5QrcodeScannerState !== "undefined" ? Html5QrcodeScannerState : { SCANNING: 2, PAUSED: 3 };
   useEffect(() => {
-    if (typeof Html5Qrcode === "undefined") { setLibMissing(true); return; }
-    let cancelled = false;
-    const F = typeof Html5QrcodeSupportedFormats !== "undefined" ? Html5QrcodeSupportedFormats : null;
-    // Solo formatos de codigo de barras de productos (mas rapido que buscar todos)
-    const formats = F ? [F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.CODE_128, F.CODE_39, F.ITF, F.QR_CODE].filter((x) => x !== void 0) : null;
-    const opts = { verbose: false, experimentalFeatures: { useBarCodeDetectorIfSupported: true } };
-    if (formats && formats.length) opts.formatsToSupport = formats;
-    let qr;
-    try { qr = new Html5Qrcode("reader", opts); } catch (e) { console.warn(e); setLibMissing(true); return; }
-    qrRef.current = qr;
-    // Recuadro ancho, como los codigos de barras de las botellas
-    const cfg = { fps: 20, disableFlip: true, qrbox: (w, h) => ({ width: Math.max(160, Math.floor(Math.min(w * 0.88, 440))), height: Math.max(90, Math.floor(Math.min(h * 0.4, 200))) }) };
-    const onOk = (txt) => {
-      if (lockRef.current || pausedRef.current) return;
-      const now = Date.now();
-      if (txt === lastRef.current.code && now - lastRef.current.t < 1500) return;
-      lastRef.current = { code: txt, t: now };
-      lockRef.current = true;
-      onScanRef.current(txt);
-    };
-    qr.start({ facingMode: "environment" }, cfg, onOk, () => { }).then(() => {
-      if (cancelled) { qr.stop().then(() => qr.clear()).catch(() => { }); return; }
-      readyRef.current = true;
-      if (pausedRef.current) { try { qr.pause(true); } catch (e) { } }
-    }).catch((e) => {
+    if (typeof Html5QrcodeScanner === "undefined") {
+      setLibMissing(true);
+      return;
+    }
+    let scanner;
+    try {
+      scanner = new Html5QrcodeScanner("reader", { fps: 10, qrbox: { width: 250, height: 250 } }, false);
+      scanner.render(onScan, (e) => {
+      });
+    } catch (e) {
       console.warn(e);
-      if (!cancelled) setCamError("No se pudo abrir la c\xE1mara. Revisa el permiso de c\xE1mara del navegador para esta p\xE1gina.");
-    });
+      setLibMissing(true);
+    }
     return () => {
-      cancelled = true;
-      const q = qrRef.current;
-      qrRef.current = null;
-      if (q && readyRef.current) { readyRef.current = false; q.stop().then(() => q.clear()).catch(() => { }); }
+      if (scanner) scanner.clear().catch(() => {
+      });
     };
   }, []);
-  // La camara queda abierta: se pausa mientras editas el conteo y sigue al terminar
-  useEffect(() => {
-    pausedRef.current = !!paused;
-    if (!paused) lockRef.current = false;
-    const q = qrRef.current;
-    if (!q || !readyRef.current) return;
-    try {
-      const st = q.getState ? q.getState() : null;
-      if (paused && st === ST.SCANNING) q.pause(true);
-      else if (!paused && st === ST.PAUSED) q.resume();
-    } catch (e) { console.warn(e); }
-  }, [paused]);
   if (libMissing) {
-    return /* @__PURE__ */ React.createElement("div", { className: "fixed inset-0 bg-white z-40 flex flex-col items-center justify-center p-8 text-center gap-4" }, /* @__PURE__ */ React.createElement("h2", { className: "text-[var(--c-beers-2)] font-extrabold text-lg" }, "Couldn't load the scanner"), /* @__PURE__ */ React.createElement("p", { className: "text-[var(--text-soft)] text-sm" }, "Check your connection and try again."), /* @__PURE__ */ React.createElement("button", { onClick: onClose, className: "mt-2 bg-[#F1F4F9] text-[var(--text-main)] px-6 py-3 rounded-xl font-bold" }, "Close"));
+    return /* @__PURE__ */ React.createElement("div", { className: "fixed inset-0 bg-white z-40 flex flex-col items-center justify-center p-8 text-center gap-4" }, " ", /* @__PURE__ */ React.createElement("h2", { className: "text-[var(--c-beers-2)] font-extrabold text-lg" }, "Couldn't load the scanner"), " ", /* @__PURE__ */ React.createElement("p", { className: "text-[var(--text-soft)] text-sm" }, "Check your connection and try again."), " ", /* @__PURE__ */ React.createElement("button", { onClick: onClose, className: "mt-2 bg-[#F1F4F9] text-[var(--text-main)] px-6 py-3 rounded-xl font-bold" }, "Close"), " ");
   }
-  return /* @__PURE__ */ React.createElement("div", { className: "fixed inset-0 bg-black z-40 flex flex-col" }, /* @__PURE__ */ React.createElement("div", { className: "p-4 flex justify-between items-center relative z-10 bg-black/80 backdrop-blur-sm" }, /* @__PURE__ */ React.createElement("h2", { className: "text-white font-bold flex items-center gap-2 text-base" }, /* @__PURE__ */ React.createElement("div", { className: "w-2.5 h-2.5 rounded-full bg-[var(--c-beers-1)] animate-pulse" }), " Optical Sensor"), /* @__PURE__ */ React.createElement("button", { onClick: onClose, className: "text-white font-bold bg-white/10 hover:bg-rose-500 px-4 py-1.5 rounded-lg transition-colors" }, "Stop")), /* @__PURE__ */ React.createElement("div", { className: "flex-1 flex flex-col items-center justify-center p-4 relative gap-3" }, /* @__PURE__ */ React.createElement("div", { id: "reader", className: "w-full max-w-sm border-2 border-[var(--c-beers-1)] bg-black rounded-2xl overflow-hidden shadow-[0_0_50px_rgba(37,99,235,0.25)]", style: { minHeight: 240 } }), camError ? /* @__PURE__ */ React.createElement("div", { className: "text-rose-500 font-bold text-sm text-center", style: { maxWidth: 320 } }, camError) : /* @__PURE__ */ React.createElement("div", { className: "text-white text-sm font-semibold text-center", style: { opacity: 0.7 } }, "Apunta al c\xF3digo de barras")));
+  return /* @__PURE__ */ React.createElement("div", { className: "fixed inset-0 bg-black z-40 flex flex-col" }, " ", /* @__PURE__ */ React.createElement("div", { className: "p-4 flex justify-between items-center relative z-10 bg-black/80 backdrop-blur-sm" }, " ", /* @__PURE__ */ React.createElement("h2", { className: "text-white font-bold flex items-center gap-2 text-base" }, /* @__PURE__ */ React.createElement("div", { className: "w-2.5 h-2.5 rounded-full bg-[var(--c-beers-1)] animate-pulse" }), " Optical Sensor"), " ", /* @__PURE__ */ React.createElement("button", { onClick: onClose, className: "text-white font-bold bg-white/10 hover:bg-rose-500 px-4 py-1.5 rounded-lg transition-colors" }, "Stop"), " "), " ", /* @__PURE__ */ React.createElement("div", { className: "flex-1 flex items-center justify-center p-4 relative" }, " ", /* @__PURE__ */ React.createElement("div", { id: "reader", className: "w-full max-w-sm border-2 border-[var(--c-beers-1)] bg-black rounded-2xl overflow-hidden shadow-[0_0_50px_rgba(37,99,235,0.25)]" }), " "), " ");
 };
 const LocationModal = ({ onClose, onSelect }) => {
   const locs = [{ id: "bar1", l: "Bar 1", i: Icons.Beer, color: "beers" }, { id: "bar2", l: "Bar 2", i: Icons.Wine, color: "wines" }, { id: "bodega", l: "Storage", i: Icons.Box, color: "wells" }, { id: "barroluco", l: "Barroluco", i: Icons.MapPin, color: "premium" }, { id: "purchases", l: "Purchases", i: Icons.ShoppingCart, color: "seltzer" }];
@@ -1133,10 +1095,12 @@ function App() {
     }
     if (found) {
       setEditItem(found);
+      setScanning(false);
       playSound("success");
     } else {
       playSound("error");
       setPendingBarcode(txt);
+      setScanning(false);
     }
   };
   const handleLinkBarcode = (item) => {
@@ -1204,14 +1168,14 @@ function App() {
     })));
   })), /* @__PURE__ */ React.createElement("button", { onClick: () => setScanning(true), className: "fixed bottom-8 left-1/2 -translate-x-1/2 h-16 w-16 scan-fab-teal text-white rounded-full flex items-center justify-center z-30 active:scale-90 transition-transform" }, /* @__PURE__ */ React.createElement(Icons.Scan, { className: "w-7 h-7" })), pendingBarcode && /* @__PURE__ */ React.createElement(LinkModal, { barcode: pendingBarcode, data, onLink: handleLinkBarcode, onClose: () => {
     setPendingBarcode(null);
-    if (!scanning) setTimeout(() => setScanning(true), 300);
+    setTimeout(() => setScanning(true), 300);
   } }), showPremium && /* @__PURE__ */ React.createElement(PremiumControlModal, { onClose: () => setShowPremium(false), data, onUpdateStickers: updateItemStickers }), showPurchases && /* @__PURE__ */ React.createElement(PurchasesLogModal, { onClose: () => setShowPurchases(false), data }), showBestSellers && /* @__PURE__ */ React.createElement(BestSellersModal, { onClose: () => setShowBestSellers(false), data }), showShoppingList && /* @__PURE__ */ React.createElement(ShoppingListModal, { onClose: () => setShowShoppingList(false), data }), showCheck && /* @__PURE__ */ React.createElement(ReviewModal, { onClose: () => setShowCheck(false), data, onUpdate: handleUpdate }), showLoc && /* @__PURE__ */ React.createElement(LocationModal, { onClose: () => setShowLoc(false), onSelect: (l, s) => {
     setLoc(l);
     setSubZone(s);
     setShowLoc(false);
-  } }), scanning && /* @__PURE__ */ React.createElement(ScannerModal, { onScan: handleScan, onClose: () => setScanning(false), paused: !!editItem || !!pendingBarcode }), calibratingItem && /* @__PURE__ */ React.createElement(BottleCalibrationModal, { item: calibratingItem, onClose: () => setCalibratingItem(null), onSave: saveBottleWeights }), editItem && /* @__PURE__ */ React.createElement(QuickEditModal, { item: editItem, category: editItem?._category, initialLocation: loc, initialSubZone: subZone, onClose: () => setEditItem(null), onOpenCalibration: setCalibratingItem, onContinue: () => {
+  } }), scanning && /* @__PURE__ */ React.createElement(ScannerModal, { onScan: handleScan, onClose: () => setScanning(false) }), calibratingItem && /* @__PURE__ */ React.createElement(BottleCalibrationModal, { item: calibratingItem, onClose: () => setCalibratingItem(null), onSave: saveBottleWeights }), editItem && /* @__PURE__ */ React.createElement(QuickEditModal, { item: editItem, category: editItem?._category, initialLocation: loc, initialSubZone: subZone, onClose: () => setEditItem(null), onOpenCalibration: setCalibratingItem, onContinue: () => {
     setEditItem(null);
-    if (!scanning) setTimeout(() => setScanning(true), 300);
+    setTimeout(() => setScanning(true), 300);
   }, onUpdate: handleUpdate, scaleWeight, isScaleConnected, onConnectScale: handleConnectScale }));
 }
 const root = ReactDOM.createRoot(document.getElementById("root"));
