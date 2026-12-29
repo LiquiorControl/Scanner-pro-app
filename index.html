@@ -999,15 +999,17 @@ const voiceGetModel = async (modelName) => {
     const aiMod = await import(`https://www.gstatic.com/firebasejs/${VOICE_AI_SDK}/firebase-ai.js`);
     const app = appMod.getApps().find((a) => a.name === "voice-ai") || appMod.initializeApp(FIREBASE_CONFIG, "voice-ai");
     // App Check (Fraud Defense / reCAPTCHA Enterprise): obligatorio para usar la IA
-    try { acMod.initializeAppCheck(app, { provider: new acMod.ReCaptchaEnterpriseProvider(VOICE_RECAPTCHA_KEY), isTokenAutoRefreshEnabled: true }); } catch (e) { console.warn(e); }
+    let appCheck = null;
+    try { appCheck = acMod.initializeAppCheck(app, { provider: new acMod.ReCaptchaEnterpriseProvider(VOICE_RECAPTCHA_KEY), isTokenAutoRefreshEnabled: true }); } catch (e) { console.warn(e); }
     const ai = aiMod.getAI(app, { backend: new aiMod.GoogleAIBackend(), useLimitedUseAppCheckTokens: true });
-    voiceAiCache = { aiMod, ai, models: {} };
+    voiceAiCache = { aiMod, acMod, appCheck, ai, models: {} };
   }
   if (!voiceAiCache.models[modelName]) {
     voiceAiCache.models[modelName] = voiceAiCache.aiMod.getGenerativeModel(voiceAiCache.ai, { model: modelName, generationConfig: { responseMimeType: "application/json", temperature: 0 } });
   }
   return voiceAiCache.models[modelName];
 };
+const voiceTimeout = (p, ms, code) => Promise.race([p, new Promise((_, rej) => setTimeout(() => { const e = new Error(code); e.code = code; rej(e); }, ms))]);
 const voiceBlobToB64 = (blob) => new Promise((res, rej) => {
   const fr = new FileReader();
   fr.onload = () => res(String(fr.result).split(",")[1] || "");
@@ -1044,6 +1046,9 @@ const voiceErrText = (e) => {
   return r === "SETUP" ? r : r + " [" + (e && e.code ? e.code + ": " : "") + m.slice(0, 220) + "]";
 };
 const voiceErrTextBase = (m) => {
+  if (/APPCHECK_TIMEOUT/.test(m)) return "La verificaci\xF3n de la app (reCAPTCHA) no respondi\xF3. Revisa que la clave de Fraud Defense tenga el dominio scanner-pro-app.vercel.app y vuelve a intentar.";
+  if (/SDK_TIMEOUT/.test(m)) return "No se pudo cargar la IA. Revisa el internet y vuelve a intentar.";
+  if (/AI_TIMEOUT/.test(m)) return "La IA tard\xF3 demasiado en responder. Intenta de nuevo con una frase m\xE1s corta.";
   if (/appCheck|app-check|App Check|recaptcha|401|UNAUTHENTICATED/i.test(m)) return "La verificaci\xF3n de la app fall\xF3. La IA solo funciona abriendo la app desde scanner-pro-app.vercel.app (no como archivo guardado). Si ya est\xE1s ah\xED, recarga la p\xE1gina.";
   if (/import|fetch dynamically|Failed to fetch|NetworkError|Load failed/i.test(m)) return "No hay conexi\xF3n con la IA. Revisa el internet.";
   if (/api-not-enabled|not enabled|has not been used|SERVICE_DISABLED|PERMISSION_DENIED|403/i.test(m)) return "SETUP";
@@ -1064,6 +1069,7 @@ const VoiceCountModal = ({ data, loc, subZone, onUpdate, onClose, onPickZone, on
   const [lang, setLang] = useState(() => readPref("voice_lang", "es-US"));
   const [handsFree, setHandsFree] = useState(() => readPref("voice_handsfree", "0") === "1");
   const [phase, setPhase] = useState("idle"); // idle | listening | thinking
+  const [stage, setStage] = useState("");
   const [level, setLevel] = useState(0);
   const [interim, setInterim] = useState("");
   const [error, setError] = useState("");
@@ -1120,16 +1126,20 @@ const VoiceCountModal = ({ data, loc, subZone, onUpdate, onClose, onPickZone, on
       const prompt = voiceBuildPrompt(catalog, placeLabel);
       const tryModels = [readPref("voice_ai_model", "")].filter(Boolean).concat(VOICE_AI_MODELS.filter((m) => m !== readPref("voice_ai_model", "")));
       let out = null, lastErr = null;
+      setStage("Verificando la app\u2026");
+      await voiceTimeout(voiceGetModel(tryModels[0]), 15e3, "SDK_TIMEOUT");
+      if (voiceAiCache.appCheck) await voiceTimeout(voiceAiCache.acMod.getLimitedUseToken(voiceAiCache.appCheck), 15e3, "APPCHECK_TIMEOUT");
+      setStage("La IA est\xE1 entendiendo\u2026");
       for (const mName of tryModels) {
         try {
           const model = await voiceGetModel(mName);
-          const res = await model.generateContent([prompt, { inlineData: { data: b64, mimeType: mime } }]);
+          const res = await voiceTimeout(model.generateContent([prompt, { inlineData: { data: b64, mimeType: mime } }]), 35e3, "AI_TIMEOUT");
           out = voiceParseAI(res.response.text());
           writePref("voice_ai_model", mName);
           break;
         } catch (e) {
           lastErr = e;
-          if (!/not found|404|not supported|is not found/i.test(String(e && e.message || e))) break;
+          if (!/not found|404|not supported|is not found|AI_TIMEOUT/i.test(String(e && e.message || e))) break;
         }
       }
       if (!out) throw lastErr || new Error("sin respuesta");
@@ -1355,7 +1365,7 @@ const VoiceCountModal = ({ data, loc, subZone, onUpdate, onClose, onPickZone, on
   const chip = (label, sel, onClick, key) => h("button", { key: key || label, onClick, className: "voice-chip" + (sel ? " sel" : "") }, label);
   const setEng = (v) => { stopAll(); setPhase("idle"); setEngine(v); writePref("voice_engine", v); setError(""); };
   // ---------- Pantalla ----------
-  const statusText = phase === "listening" ? engine === "ai" ? "Te escucho\u2026 habla y haz una pausa al terminar" : "Escuchando\u2026" : phase === "thinking" ? "La IA est\xE1 entendiendo\u2026" : "Toca el micr\xF3fono para hablar";
+  const statusText = phase === "listening" ? engine === "ai" ? "Te escucho\u2026 habla y haz una pausa al terminar" : "Escuchando\u2026" : phase === "thinking" ? stage || "La IA est\xE1 entendiendo\u2026" : "Toca el micr\xF3fono para hablar";
   const ring = phase === "listening" && engine === "ai" ? { boxShadow: `0 0 0 ${Math.round(6 + level * 26)}px rgba(233,169,99,${0.18 + level * 0.3})` } : null;
   return h("div", { className: "voice-overlay animate-in" },
     h("div", { className: "modal-industrial voice-panel" },
