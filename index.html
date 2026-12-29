@@ -271,27 +271,6 @@
         .hover\:bg-indigo-700:hover{background:#C47A3E!important} .border-blue-400,.border-blue-500,.border-indigo-500,.hover\:border-blue-500:hover,.focus\:border-indigo-500:focus{border-color:#E5A15C!important}
         .text-blue-500,.text-indigo-400,.text-indigo-500{color:#EBAE6E!important} .ring-indigo-500,.focus\:ring-\[var\(--c-beers-1\)\]:focus{--tw-ring-color:rgba(229,161,92,.6)!important}
         .shadow-blue-200,.shadow-blue-500,.shadow-blue-500\/25,.shadow-blue-500\/30{--tw-shadow-color:rgba(200,120,50,.35)!important}
-
-        /* ===== CONTEO POR VOZ ===== */
-        .voice-overlay { position: fixed; inset: 0; z-index: 85; display: flex; align-items: center; justify-content: center; padding: 0.75rem; background: rgba(8,5,3,0.7); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }
-        .voice-panel { width: 100%; max-width: 28rem; max-height: 94vh; overflow-y: auto; padding: 1.25rem; }
-        .voice-mic { width: 6rem; height: 6rem; border-radius: 9999px; display: flex; align-items: center; justify-content: center; border: none; color: #1F140C; background: linear-gradient(160deg, #F4C58D 0%, #D38B48 55%, #A8612B 100%); box-shadow: 0 12px 28px -8px rgba(168,97,43,0.7); transition: transform 0.15s; }
-        .voice-mic:active { transform: scale(0.94); }
-        .voice-mic:disabled { opacity: 0.4; }
-        .voice-mic.on { animation: voicePulse 1.2s ease-in-out infinite; }
-        @keyframes voicePulse { 0% { box-shadow: 0 0 0 0 rgba(233,169,99,0.6); } 70% { box-shadow: 0 0 0 22px rgba(233,169,99,0); } 100% { box-shadow: 0 0 0 0 rgba(233,169,99,0); } }
-        .voice-chip { padding: 0.45rem 0.85rem; border-radius: 9999px; font-size: 0.8rem; font-weight: 700; color: var(--text-soft); background: rgba(255,230,200,0.06); border: 1px solid var(--border-soft); }
-        .voice-chip.sel { color: #1F140C; background: linear-gradient(160deg, #F4C58D 0%, #D38B48 55%, #A8612B 100%); border-color: transparent; }
-        .voice-box { border-radius: 1rem; padding: 1rem; background: rgba(255,230,200,0.05); border: 1px solid var(--border-soft); }
-        .voice-row { display: flex; align-items: center; gap: 0.5rem; border-radius: 0.75rem; padding: 0.6rem 0.75rem; background: rgba(255,230,200,0.05); border: 1px solid var(--border-soft); }
-        .voice-primary { padding: 0.9rem 1rem; border-radius: 1rem; font-weight: 800; font-size: 1rem; color: #1F140C; border: none; background: linear-gradient(160deg, #F4C58D 0%, #D38B48 55%, #A8612B 100%); }
-        .voice-secondary { padding: 0.9rem 1rem; border-radius: 1rem; font-weight: 700; font-size: 0.95rem; color: var(--text-main); background: rgba(255,230,200,0.08); border: 1px solid var(--border-soft); }
-        .voice-error { font-size: 0.8rem; font-weight: 600; color: #FDA4AF; background: rgba(244,63,94,0.10); border: 1px solid rgba(244,63,94,0.3); border-radius: 0.75rem; padding: 0.6rem 0.8rem; text-align: center; }
-        .voice-fab { position: fixed; bottom: 2.25rem; left: calc(50% + 2.9rem); width: 3.5rem; height: 3.5rem; border-radius: 9999px; display: flex; align-items: center; justify-content: center; z-index: 30; color: var(--text-main); background: var(--card); border: 1px solid rgba(233,169,99,0.45); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 10px 24px -12px rgba(0,0,0,0.8); }
-        .voice-fab:active { transform: scale(0.9); }
-        .voice-mic.thinking { opacity: 0.85; }
-        .voice-spin { width: 2.4rem; height: 2.4rem; border-radius: 9999px; border: 4px solid rgba(31,20,12,0.25); border-top-color: #1F140C; animation: voiceSpin 0.8s linear infinite; }
-        @keyframes voiceSpin { to { transform: rotate(360deg); } }
     </style>
 </head>
 <body>
@@ -520,31 +499,69 @@ const LoginScreen = ({ onLogin }) => {
   };
   return /* @__PURE__ */ React.createElement("div", { className: "fixed inset-0 flex flex-col items-center justify-center p-4 z-50" }, " ", /* @__PURE__ */ React.createElement("div", { className: "modal-industrial w-full max-w-sm p-8 shadow-2xl" }, " ", /* @__PURE__ */ React.createElement("div", { className: "mb-8 text-center" }, " ", /* @__PURE__ */ React.createElement("div", { className: "w-16 h-16 rounded-2xl bg-premium mx-auto mb-4 flex items-center justify-center shadow-lg" }, /* @__PURE__ */ React.createElement(Icons.Scan, { className: "text-white w-8 h-8" })), " ", /* @__PURE__ */ React.createElement("h1", { className: "text-3xl text-[var(--text-main)] font-extrabold tracking-tight" }, "Scanner Pro"), " ", /* @__PURE__ */ React.createElement("p", { className: "text-sm text-[var(--text-soft)] font-medium mt-1" }, "Enter your access code"), " "), " ", /* @__PURE__ */ React.createElement("div", { className: "flex justify-center gap-3 mb-8" }, [0, 1, 2, 3].map((i) => /* @__PURE__ */ React.createElement("div", { key: i, className: `w-3 h-3 rounded-full transition-all duration-150 ${pin.length > i ? "bg-gradient-to-br from-[var(--c-premium-1)] to-[var(--c-premium-2)] scale-110" : "bg-[var(--border-soft)]"}` }))), " ", /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-3 gap-3" }, [1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n) => /* @__PURE__ */ React.createElement("button", { key: n, onClick: () => handlePress(n), className: `h-16 w-16 rounded-2xl text-2xl font-bold text-[var(--text-main)] bg-[#F1F4F9] hover:bg-[var(--c-premium-1)] hover:text-white active:scale-95 transition-all duration-150 ${n === 0 ? "col-start-2" : ""}` }, n))), " "), " ");
 };
-const ScannerModal = ({ onScan, onClose }) => {
+const ScannerModal = ({ onScan, onClose, paused }) => {
   const [libMissing, setLibMissing] = useState(false);
+  const [camError, setCamError] = useState("");
+  const qrRef = useRef(null);
+  const readyRef = useRef(false);
+  const lockRef = useRef(false);
+  const lastRef = useRef({ code: "", t: 0 });
+  const pausedRef = useRef(!!paused);
+  const onScanRef = useRef(onScan);
+  onScanRef.current = onScan;
+  const ST = typeof Html5QrcodeScannerState !== "undefined" ? Html5QrcodeScannerState : { SCANNING: 2, PAUSED: 3 };
   useEffect(() => {
-    if (typeof Html5QrcodeScanner === "undefined") {
-      setLibMissing(true);
-      return;
-    }
-    let scanner;
-    try {
-      scanner = new Html5QrcodeScanner("reader", { fps: 10, qrbox: { width: 250, height: 250 } }, false);
-      scanner.render(onScan, (e) => {
-      });
-    } catch (e) {
+    if (typeof Html5Qrcode === "undefined") { setLibMissing(true); return; }
+    let cancelled = false;
+    const F = typeof Html5QrcodeSupportedFormats !== "undefined" ? Html5QrcodeSupportedFormats : null;
+    // Solo formatos de codigo de barras de productos (mas rapido que buscar todos)
+    const formats = F ? [F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.CODE_128, F.CODE_39, F.ITF, F.QR_CODE].filter((x) => x !== void 0) : null;
+    const opts = { verbose: false, experimentalFeatures: { useBarCodeDetectorIfSupported: true } };
+    if (formats && formats.length) opts.formatsToSupport = formats;
+    let qr;
+    try { qr = new Html5Qrcode("reader", opts); } catch (e) { console.warn(e); setLibMissing(true); return; }
+    qrRef.current = qr;
+    // Recuadro ancho, como los codigos de barras de las botellas
+    const cfg = { fps: 20, disableFlip: true, qrbox: (w, h) => ({ width: Math.max(160, Math.floor(Math.min(w * 0.88, 440))), height: Math.max(90, Math.floor(Math.min(h * 0.4, 200))) }) };
+    const onOk = (txt) => {
+      if (lockRef.current || pausedRef.current) return;
+      const now = Date.now();
+      if (txt === lastRef.current.code && now - lastRef.current.t < 1500) return;
+      lastRef.current = { code: txt, t: now };
+      lockRef.current = true;
+      onScanRef.current(txt);
+    };
+    qr.start({ facingMode: "environment" }, cfg, onOk, () => { }).then(() => {
+      if (cancelled) { qr.stop().then(() => qr.clear()).catch(() => { }); return; }
+      readyRef.current = true;
+      if (pausedRef.current) { try { qr.pause(true); } catch (e) { } }
+    }).catch((e) => {
       console.warn(e);
-      setLibMissing(true);
-    }
+      if (!cancelled) setCamError("No se pudo abrir la c\xE1mara. Revisa el permiso de c\xE1mara del navegador para esta p\xE1gina.");
+    });
     return () => {
-      if (scanner) scanner.clear().catch(() => {
-      });
+      cancelled = true;
+      const q = qrRef.current;
+      qrRef.current = null;
+      if (q && readyRef.current) { readyRef.current = false; q.stop().then(() => q.clear()).catch(() => { }); }
     };
   }, []);
+  // La camara queda abierta: se pausa mientras editas el conteo y sigue al terminar
+  useEffect(() => {
+    pausedRef.current = !!paused;
+    if (!paused) lockRef.current = false;
+    const q = qrRef.current;
+    if (!q || !readyRef.current) return;
+    try {
+      const st = q.getState ? q.getState() : null;
+      if (paused && st === ST.SCANNING) q.pause(true);
+      else if (!paused && st === ST.PAUSED) q.resume();
+    } catch (e) { console.warn(e); }
+  }, [paused]);
   if (libMissing) {
-    return /* @__PURE__ */ React.createElement("div", { className: "fixed inset-0 bg-white z-40 flex flex-col items-center justify-center p-8 text-center gap-4" }, " ", /* @__PURE__ */ React.createElement("h2", { className: "text-[var(--c-beers-2)] font-extrabold text-lg" }, "Couldn't load the scanner"), " ", /* @__PURE__ */ React.createElement("p", { className: "text-[var(--text-soft)] text-sm" }, "Check your connection and try again."), " ", /* @__PURE__ */ React.createElement("button", { onClick: onClose, className: "mt-2 bg-[#F1F4F9] text-[var(--text-main)] px-6 py-3 rounded-xl font-bold" }, "Close"), " ");
+    return /* @__PURE__ */ React.createElement("div", { className: "fixed inset-0 bg-white z-40 flex flex-col items-center justify-center p-8 text-center gap-4" }, /* @__PURE__ */ React.createElement("h2", { className: "text-[var(--c-beers-2)] font-extrabold text-lg" }, "Couldn't load the scanner"), /* @__PURE__ */ React.createElement("p", { className: "text-[var(--text-soft)] text-sm" }, "Check your connection and try again."), /* @__PURE__ */ React.createElement("button", { onClick: onClose, className: "mt-2 bg-[#F1F4F9] text-[var(--text-main)] px-6 py-3 rounded-xl font-bold" }, "Close"));
   }
-  return /* @__PURE__ */ React.createElement("div", { className: "fixed inset-0 bg-black z-40 flex flex-col" }, " ", /* @__PURE__ */ React.createElement("div", { className: "p-4 flex justify-between items-center relative z-10 bg-black/80 backdrop-blur-sm" }, " ", /* @__PURE__ */ React.createElement("h2", { className: "text-white font-bold flex items-center gap-2 text-base" }, /* @__PURE__ */ React.createElement("div", { className: "w-2.5 h-2.5 rounded-full bg-[var(--c-beers-1)] animate-pulse" }), " Optical Sensor"), " ", /* @__PURE__ */ React.createElement("button", { onClick: onClose, className: "text-white font-bold bg-white/10 hover:bg-rose-500 px-4 py-1.5 rounded-lg transition-colors" }, "Stop"), " "), " ", /* @__PURE__ */ React.createElement("div", { className: "flex-1 flex items-center justify-center p-4 relative" }, " ", /* @__PURE__ */ React.createElement("div", { id: "reader", className: "w-full max-w-sm border-2 border-[var(--c-beers-1)] bg-black rounded-2xl overflow-hidden shadow-[0_0_50px_rgba(37,99,235,0.25)]" }), " "), " ");
+  return /* @__PURE__ */ React.createElement("div", { className: "fixed inset-0 bg-black z-40 flex flex-col" }, /* @__PURE__ */ React.createElement("div", { className: "p-4 flex justify-between items-center relative z-10 bg-black/80 backdrop-blur-sm" }, /* @__PURE__ */ React.createElement("h2", { className: "text-white font-bold flex items-center gap-2 text-base" }, /* @__PURE__ */ React.createElement("div", { className: "w-2.5 h-2.5 rounded-full bg-[var(--c-beers-1)] animate-pulse" }), " Optical Sensor"), /* @__PURE__ */ React.createElement("button", { onClick: onClose, className: "text-white font-bold bg-white/10 hover:bg-rose-500 px-4 py-1.5 rounded-lg transition-colors" }, "Stop")), /* @__PURE__ */ React.createElement("div", { className: "flex-1 flex flex-col items-center justify-center p-4 relative gap-3" }, /* @__PURE__ */ React.createElement("div", { id: "reader", className: "w-full max-w-sm border-2 border-[var(--c-beers-1)] bg-black rounded-2xl overflow-hidden shadow-[0_0_50px_rgba(37,99,235,0.25)]", style: { minHeight: 240 } }), camError ? /* @__PURE__ */ React.createElement("div", { className: "text-rose-500 font-bold text-sm text-center", style: { maxWidth: 320 } }, camError) : /* @__PURE__ */ React.createElement("div", { className: "text-white text-sm font-semibold text-center", style: { opacity: 0.7 } }, "Apunta al c\xF3digo de barras")));
 };
 const LocationModal = ({ onClose, onSelect }) => {
   const locs = [{ id: "bar1", l: "Bar 1", i: Icons.Beer, color: "beers" }, { id: "bar2", l: "Bar 2", i: Icons.Wine, color: "wines" }, { id: "bodega", l: "Storage", i: Icons.Box, color: "wells" }, { id: "barroluco", l: "Barroluco", i: Icons.MapPin, color: "premium" }, { id: "purchases", l: "Purchases", i: Icons.ShoppingCart, color: "seltzer" }];
@@ -846,596 +863,6 @@ const QuickEditModal = ({ item, category, onClose, onContinue, onUpdate, initial
   const needToBuy = parTarget !== void 0 ? Math.max(0, Math.round((parTarget - currentTotalStock) * 100) / 100) : 0;
   return /* @__PURE__ */ React.createElement("div", { className: "fixed inset-0 z-50 flex flex-col items-center justify-center p-2 animate-in" }, " ", /* @__PURE__ */ React.createElement("div", { className: "w-full max-w-md flex flex-col h-[95vh] rounded-3xl bg-white relative shadow-2xl overflow-hidden" }, " ", /* @__PURE__ */ React.createElement("div", { className: "p-4 border-b border-[var(--border-soft)] flex justify-between items-center bg-white" }, " ", /* @__PURE__ */ React.createElement("div", { className: "overflow-hidden" }, " ", /* @__PURE__ */ React.createElement("h2", { className: "text-xl font-extrabold text-[var(--text-main)] leading-none truncate" }, item.name), " ", /* @__PURE__ */ React.createElement("div", { className: "text-xs text-[var(--text-soft)] font-semibold mt-1" }, initialLocation, " ", subZoneLabel ? `\xB7 ${subZoneLabel}` : ""), " "), " ", /* @__PURE__ */ React.createElement("button", { onClick: onClose, className: "bg-[#F1F4F9] hover:bg-[#E7EBF2] text-[var(--text-main)] h-10 w-10 flex items-center justify-center font-bold text-lg rounded-xl transition-colors" }, "\u2715"), " "), " ", /* @__PURE__ */ React.createElement("div", { className: "flex-1 flex flex-col items-center overflow-y-auto relative bg-[var(--bg-body)] py-4" }, " ", /* @__PURE__ */ React.createElement("div", { className: `text-[7rem] font-extrabold leading-none mb-2 select-none ${diffColor}` }, diffSign, sessionDiff), " ", /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-3 mb-8 w-full px-6" }, " ", /* @__PURE__ */ React.createElement("div", { className: "flex-1 rounded-2xl bg-white shadow-sm border border-[var(--border-soft)] p-3 flex flex-col items-center justify-center" }, " ", /* @__PURE__ */ React.createElement("span", { className: "text-[10px] uppercase font-bold text-[var(--text-soft)] tracking-widest mb-1" }, "Current"), " ", /* @__PURE__ */ React.createElement("span", { className: "text-[var(--text-main)] text-4xl font-extrabold" }, value), " ", scaleAddedValue > 0 && isOpenZone && /* @__PURE__ */ React.createElement("div", { className: "text-xs text-[var(--c-beers-2)] font-bold mt-1" }, " Base: ", startVal, " + ", scaleAddedValue, " "), " "), " ", /* @__PURE__ */ React.createElement("div", { className: "flex-1 rounded-2xl bg-white/60 border border-[var(--border-soft)] p-3 flex flex-col items-center justify-center" }, " ", /* @__PURE__ */ React.createElement("span", { className: "text-[10px] uppercase font-bold text-[var(--text-soft)] tracking-widest mb-1" }, "Previous"), " ", /* @__PURE__ */ React.createElement("span", { className: "text-[var(--text-soft)] text-4xl font-extrabold" }, historyVal), " "), " "), " ", needToBuy > 0 && /* @__PURE__ */ React.createElement("div", { className: "mb-6 mx-6 w-full max-w-sm bg-orange-50 border border-orange-200 rounded-2xl p-3 flex items-center justify-between" }, " ", /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "text-[10px] uppercase font-bold text-orange-500 tracking-widest" }, "Need to buy"), /* @__PURE__ */ React.createElement("div", { className: "text-xs text-orange-700/70 font-medium" }, "Par level: ", parTarget)), " ", /* @__PURE__ */ React.createElement("div", { className: "text-2xl font-extrabold text-orange-600" }, needToBuy), " "), " ", isMultiCount ? /* @__PURE__ */ React.createElement("div", { className: "w-full px-6 max-w-sm" }, " ", /* @__PURE__ */ React.createElement("div", { className: "text-center text-xs text-[var(--text-soft)] font-bold mb-3 uppercase tracking-widest" }, "Count by Compartment"), " ", /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-2 gap-3 mt-2" }, slots.map((sVal, idx) => /* @__PURE__ */ React.createElement("div", { key: idx, className: "relative" }, /* @__PURE__ */ React.createElement("div", { className: "absolute top-2 left-3 text-[10px] text-[var(--text-soft)] font-bold z-10" }, "S", idx + 1), /* @__PURE__ */ React.createElement("input", { type: "number", className: "w-full bg-white border border-[var(--border-soft)] rounded-2xl px-2 py-4 pt-6 text-[var(--text-main)] font-extrabold text-3xl text-center focus:ring-2 focus:ring-[var(--c-beers-1)] outline-none shadow-sm", value: sVal || "", placeholder: "0", onChange: (e) => handleSlotChange(idx, e.target.value) })))), " ") : /* @__PURE__ */ React.createElement(React.Fragment, null, " ", isOpenZone && /* @__PURE__ */ React.createElement("div", { className: "w-full px-6 max-w-sm mb-6" }, " ", !item.weight_full || !item.weight_empty ? /* @__PURE__ */ React.createElement("button", { onClick: () => onOpenCalibration(item), className: "w-full py-4 bg-amber-50 border border-amber-300 text-amber-700 font-bold text-base rounded-2xl flex items-center justify-center gap-2 hover:bg-amber-100 transition-colors" }, /* @__PURE__ */ React.createElement(Icons.Wrench, { size: 18 }), " Calibrate Scale") : /* @__PURE__ */ React.createElement("div", { className: "flex flex-col gap-2" }, " ", /* @__PURE__ */ React.createElement("div", { className: "flex justify-between items-end px-1" }, " ", /* @__PURE__ */ React.createElement("span", { className: "text-xs text-[var(--text-soft)] font-bold uppercase tracking-widest" }, "Digital Scale"), " ", /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2" }, /* @__PURE__ */ React.createElement("button", { onClick: () => onOpenCalibration(item), className: "text-xs font-bold px-3 py-1 rounded-full transition-colors bg-[#F1F4F9] text-[var(--text-soft)] hover:bg-[#E7EBF2]" }, "Recalibrate"), /* @__PURE__ */ React.createElement("button", { onClick: onConnectScale, disabled: isScaleConnected, className: `text-xs font-bold px-3 py-1 rounded-full transition-colors ${isScaleConnected ? "bg-emerald-100 text-emerald-700" : "bg-[#F1F4F9] text-[var(--text-soft)] hover:bg-[#E7EBF2]"}` }, isScaleConnected ? "Connected" : "Connect BT")), " "), " ", /* @__PURE__ */ React.createElement("div", { className: "flex gap-2" }, " ", /* @__PURE__ */ React.createElement("div", { className: "relative w-full" }, " ", /* @__PURE__ */ React.createElement("input", { type: "number", placeholder: "0", className: `w-full bg-white rounded-2xl px-2 py-3 text-[var(--text-main)] font-extrabold text-center text-3xl outline-none placeholder-[#C3CAD8] border shadow-sm ${isScaleConnected ? "border-[var(--c-beers-1)] ring-2 ring-[var(--c-beers-1)]/30" : "border-[var(--border-soft)]"}`, value: manualGrams, onChange: (e) => handleManualInput(e.target.value) }), " ", /* @__PURE__ */ React.createElement("div", { className: "absolute right-4 top-5 text-[var(--text-soft)] font-bold text-sm" }, "g"), " "), " ", value > 0 && scaleAddedValue > 0 && /* @__PURE__ */ React.createElement("button", { onClick: handleAddScaleToTotal, className: "bg-[var(--c-beers-1)]/15 hover:bg-[var(--c-beers-1)]/25 text-[var(--c-beers-2)] rounded-2xl px-4 flex flex-col items-center justify-center min-w-[80px] active:scale-95 transition-all" }, " ", /* @__PURE__ */ React.createElement("span", { className: "text-[10px] font-bold uppercase" }, "Add"), " ", /* @__PURE__ */ React.createElement("span", { className: "text-xl font-extrabold" }, "+", scaleAddedValue), " "), " "), " "), " "), " ", /* @__PURE__ */ scaleBelowEmpty && /* @__PURE__ */ React.createElement("div", { className: "mb-4 mx-6 w-full max-w-sm bg-rose-50 border border-rose-200 rounded-2xl p-3 flex items-center gap-2" }, /* @__PURE__ */ React.createElement("span", { className: "text-lg flex-shrink-0" }, "\u26A0\uFE0F"), /* @__PURE__ */ React.createElement("span", { className: "text-xs text-rose-700 font-semibold" }, "Reading is below the empty bottle weight. Recalibrate this item in Bottle Specs.")), " ", isCaseZone && /* @__PURE__ */ React.createElement("div", { className: "mb-3 mx-6 w-full max-w-sm bg-blue-50 border border-[var(--c-beers-1)]/30 rounded-2xl p-3 flex items-center justify-between" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2" }, /* @__PURE__ */ React.createElement("span", { className: "text-lg" }, "\u{1F4E6}"), /* @__PURE__ */ React.createElement("span", { className: "text-xs text-[var(--c-beers-2)] font-bold uppercase tracking-widest" }, "Cases counted")), /* @__PURE__ */ React.createElement("span", { className: "text-2xl font-extrabold text-[var(--c-beers-2)]" }, caseCount)), " ", React.createElement("div", { className: "grid grid-cols-2 gap-3 w-full px-6 max-w-sm mb-4" }, " ", /* @__PURE__ */ React.createElement("div", { className: "flex flex-col gap-2 items-end" }, " ", isCaseZone && /* @__PURE__ */ React.createElement("button", { onClick: () => handleCaseDelta(-1), className: "w-full h-11 bg-white hover:bg-rose-50 text-rose-600 border border-[var(--border-soft)] rounded-xl font-bold text-sm shadow-sm active:scale-95 transition-all" }, "- Case"), " ", isSmallGroup ? (isCaseZone ? /* @__PURE__ */ React.createElement(React.Fragment, null, " ", /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(-12), className: "w-full h-11 bg-white hover:bg-rose-50 text-rose-600 border border-[var(--border-soft)] rounded-xl font-bold text-sm shadow-sm active:scale-95 transition-all" }, "- 12"), " ") : /* @__PURE__ */ React.createElement(React.Fragment, null, " ", /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(-12), className: "w-full h-11 bg-white hover:bg-rose-50 text-rose-600 border border-[var(--border-soft)] rounded-xl font-bold text-sm shadow-sm active:scale-95 transition-all" }, "- 12"), " ", /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(-6), className: "w-full h-11 bg-white hover:bg-rose-50 text-rose-600 border border-[var(--border-soft)] rounded-xl font-bold text-sm shadow-sm active:scale-95 transition-all" }, "- 6"), " ", /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(-3), className: "w-full h-11 bg-white hover:bg-rose-50 text-rose-600 border border-[var(--border-soft)] rounded-xl font-bold text-sm shadow-sm active:scale-95 transition-all" }, "- 3"), " ")) : /* @__PURE__ */ React.createElement(React.Fragment, null, " ", !isOpenZone && /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(-24), className: "w-full h-11 bg-white hover:bg-rose-50 text-rose-600 border border-[var(--border-soft)] rounded-xl font-bold text-sm shadow-sm active:scale-95 transition-all" }, "- 24"), " ", !isOpenZone && /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(-12), className: "w-full h-11 bg-white hover:bg-rose-50 text-rose-600 border border-[var(--border-soft)] rounded-xl font-bold text-sm shadow-sm active:scale-95 transition-all" }, "- 12"), " ", !isOpenZone && /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(-6), className: "w-full h-11 bg-white hover:bg-rose-50 text-rose-600 border border-[var(--border-soft)] rounded-xl font-bold text-sm shadow-sm active:scale-95 transition-all" }, "- 6"), " "), " ", /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(-1), className: "w-full h-14 bg-rose-500 hover:bg-rose-600 text-white rounded-2xl font-extrabold text-2xl active:scale-95 shadow-lg shadow-rose-500/30 transition-all" }, "\u22121"), " "), " ", /* @__PURE__ */ React.createElement("div", { className: "flex flex-col gap-2 items-start" }, " ", isCaseZone && /* @__PURE__ */ React.createElement("button", { onClick: () => handleCaseDelta(1), className: "w-full h-11 bg-white hover:bg-emerald-50 text-emerald-600 border border-[var(--border-soft)] rounded-xl font-bold text-sm shadow-sm active:scale-95 transition-all" }, "+ Case"), " ", isSmallGroup ? (isCaseZone ? /* @__PURE__ */ React.createElement(React.Fragment, null, " ", /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(12), className: "w-full h-11 bg-white hover:bg-emerald-50 text-emerald-600 border border-[var(--border-soft)] rounded-xl font-bold text-sm shadow-sm active:scale-95 transition-all" }, "+ 12"), " ") : /* @__PURE__ */ React.createElement(React.Fragment, null, " ", /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(12), className: "w-full h-11 bg-white hover:bg-emerald-50 text-emerald-600 border border-[var(--border-soft)] rounded-xl font-bold text-sm shadow-sm active:scale-95 transition-all" }, "+ 12"), " ", /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(6), className: "w-full h-11 bg-white hover:bg-emerald-50 text-emerald-600 border border-[var(--border-soft)] rounded-xl font-bold text-sm shadow-sm active:scale-95 transition-all" }, "+ 6"), " ", /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(3), className: "w-full h-11 bg-white hover:bg-emerald-50 text-emerald-600 border border-[var(--border-soft)] rounded-xl font-bold text-sm shadow-sm active:scale-95 transition-all" }, "+ 3"), " ")) : /* @__PURE__ */ React.createElement(React.Fragment, null, " ", !isOpenZone && /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(24), className: "w-full h-11 bg-white hover:bg-emerald-50 text-emerald-600 border border-[var(--border-soft)] rounded-xl font-bold text-sm shadow-sm active:scale-95 transition-all" }, "+ 24"), " ", !isOpenZone && /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(12), className: "w-full h-11 bg-white hover:bg-emerald-50 text-emerald-600 border border-[var(--border-soft)] rounded-xl font-bold text-sm shadow-sm active:scale-95 transition-all" }, "+ 12"), " ", !isOpenZone && /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(6), className: "w-full h-11 bg-white hover:bg-emerald-50 text-emerald-600 border border-[var(--border-soft)] rounded-xl font-bold text-sm shadow-sm active:scale-95 transition-all" }, "+ 6"), " "), " ", /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(1), className: "w-full h-14 bg-emerald-500 hover:bg-emerald-600 text-white rounded-2xl font-extrabold text-2xl active:scale-95 shadow-lg shadow-emerald-500/30 transition-all" }, "+1"), " "), " "), " ", isOpenZone && /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-2 gap-3 w-full px-6 max-w-sm relative z-10" }, " ", /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(-0.1), className: "bg-white hover:bg-rose-50 text-rose-500 h-11 rounded-xl border border-[var(--border-soft)] font-bold text-sm shadow-sm active:scale-95 transition-all" }, "- 0.1"), " ", /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(0.1), className: "bg-white hover:bg-emerald-50 text-emerald-500 h-11 rounded-xl border border-[var(--border-soft)] font-bold text-sm shadow-sm active:scale-95 transition-all" }, "+ 0.1"), " "), " "), " "), " ", /* @__PURE__ */ React.createElement("button", { onClick: commitAndContinue, className: "m-4 bg-gradient-to-r from-[var(--c-beers-1)] to-[var(--c-beers-2)] hover:opacity-95 text-white font-extrabold text-lg h-14 rounded-2xl shadow-lg shadow-blue-500/30 active:scale-[0.98] transition-all flex items-center justify-center gap-2" }, "Done"), " "), " ");
 };
-// ===== CONTEO POR VOZ =====
-const VOICE_STOP = new Set(["de", "del", "la", "el", "los", "las", "lo", "botella", "botellas", "bottle", "bottles", "unidad", "unidades", "unit", "units", "of", "the", "hay", "tengo", "son", "are", "pon", "ponle", "poner", "set", "en", "con", "a", "al", "es", "is", "there", "quedan", "queda"]);
-const VOICE_CASE = new Set(["caja", "cajas", "case", "cases", "box", "boxes"]);
-const VOICE_DOZ = new Set(["docena", "docenas", "dozen", "dozens"]);
-const VOICE_ADD = new Set(["mas", "suma", "sumar", "sumale", "agrega", "agregar", "agregale", "anade", "plus", "add"]);
-const VOICE_SUB = new Set(["menos", "resta", "restar", "restale", "quita", "quitar", "quitale", "minus", "subtract", "remove"]);
-const VOICE_JOIN = new Set(["y", "and", "e"]);
-const NUM_UNITS = { cero: 0, zero: 0, un: 1, uno: 1, una: 1, one: 1, dos: 2, two: 2, tres: 3, three: 3, cuatro: 4, four: 4, cinco: 5, five: 5, seis: 6, six: 6, siete: 7, seven: 7, ocho: 8, eight: 8, nueve: 9, nine: 9, diez: 10, ten: 10, once: 11, eleven: 11, doce: 12, twelve: 12, trece: 13, thirteen: 13, catorce: 14, fourteen: 14, quince: 15, fifteen: 15, dieciseis: 16, sixteen: 16, diecisiete: 17, seventeen: 17, dieciocho: 18, eighteen: 18, diecinueve: 19, nineteen: 19, veinte: 20, twenty: 20, veintiun: 21, veintiuno: 21, veintiuna: 21, veintidos: 22, veintitres: 23, veinticuatro: 24, veinticinco: 25, veintiseis: 26, veintisiete: 27, veintiocho: 28, veintinueve: 29 };
-const NUM_TENS = { treinta: 30, thirty: 30, cuarenta: 40, forty: 40, cincuenta: 50, fifty: 50, sesenta: 60, sixty: 60, setenta: 70, seventy: 70, ochenta: 80, eighty: 80, noventa: 90, ninety: 90 };
-const NUM_HUND = { cien: 100, ciento: 100, doscientos: 200, doscientas: 200, trescientos: 300, trescientas: 300, cuatrocientos: 400, quinientos: 500, seiscientos: 600, setecientos: 700, ochocientos: 800, novecientos: 900 };
-const NUM_FRAC = { medio: 0.5, media: 0.5, half: 0.5, cuarto: 0.25, quarter: 0.25 };
-const VOICE_LOC_LABEL = { bar1: "Bar 1", bar2: "Bar 2", bodega: "Storage", barroluco: "Barroluco", purchases: "Purchases" };
-const vRound = (x) => Math.round(x * 100) / 100;
-const vNorm = (s) => (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[\u2019']/g, "").replace(/(\d),(\d)/g, "$1.$2").replace(/[^a-z0-9.\s]/g, " ").replace(/(^|\s)\.|\.(\s|$)/g, " ").replace(/\s+/g, " ").trim();
-const vCanCombine = (a, b) => a >= 100 && a % 100 === 0 && b > 0 && b < 100 || a >= 20 && a < 100 && a % 10 === 0 && b > 0 && b < 10;
-const vTokens = (text) => {
-  const words = vNorm(text).split(" ").filter(Boolean);
-  const out = [];
-  for (let i = 0; i < words.length; i++) {
-    const w = words[i];
-    const isDigit = /^\d+(\.\d+)?$/.test(w);
-    let val = null;
-    if (isDigit) val = parseFloat(w);
-    else if (w in NUM_UNITS) val = NUM_UNITS[w];
-    else if (w in NUM_TENS) val = NUM_TENS[w];
-    else if (w in NUM_HUND) val = NUM_HUND[w];
-    const prev = out[out.length - 1];
-    const prev2 = out[out.length - 2];
-    if (VOICE_JOIN.has(w)) { out.push({ w, n: null, joiner: true }); continue; }
-    if (w === "hundred") {
-      if (prev && prev.n !== null && !prev.frac && prev.n < 10) { prev.n = prev.n * 100; continue; }
-      out.push({ w, n: 100 }); continue;
-    }
-    if (w in NUM_FRAC) {
-      // "tres y media" -> 3.5
-      if (prev && prev.joiner && prev2 && prev2.n !== null && !prev2.frac) { prev2.n += NUM_FRAC[w]; out.pop(); continue; }
-      out.push({ w, n: NUM_FRAC[w], frac: true }); continue;
-    }
-    if (val === null) { out.push({ w, n: null }); continue; }
-    if (!isDigit && prev && prev.joiner && prev2 && prev2.n !== null && !prev2.frac && vCanCombine(prev2.n, val)) { prev2.n += val; out.pop(); continue; }
-    if (!isDigit && prev && prev.n !== null && !prev.frac && vCanCombine(prev.n, val)) { prev.n += val; continue; }
-    out.push({ w, n: val });
-  }
-  return out;
-};
-const vLev = (a, b) => {
-  if (a === b) return 0;
-  const m = a.length, n = b.length;
-  if (!m) return n;
-  if (!n) return m;
-  let prev = [];
-  for (let j = 0; j <= n; j++) prev[j] = j;
-  for (let i = 1; i <= m; i++) {
-    const cur = [i];
-    for (let j = 1; j <= n; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
-    prev = cur;
-  }
-  return prev[n];
-};
-const vSim = (a, b) => {
-  if (a === b) return 1;
-  if (/^\d/.test(a) || /^\d/.test(b)) return 0;
-  if (a.length >= 4 && b.length >= 4 && (a.startsWith(b) || b.startsWith(a))) return 0.9;
-  return 1 - vLev(a, b) / Math.max(a.length, b.length);
-};
-const vProductTokens = (name) => vTokens(name).filter((t) => !t.joiner).map((t) => t.n !== null ? String(t.n) : t.w);
-const vScoreItem = (ptoks, cands) => {
-  const used = new Set();
-  let got = 0, tot = 0;
-  ptoks.forEach((pt) => {
-    const w = pt.length;
-    tot += w;
-    let best = 0, bestC = null;
-    cands.forEach((c) => {
-      if (c.idx.some((i) => used.has(i))) return;
-      const s = vSim(pt, c.w);
-      if (s > best) { best = s; bestC = c; }
-    });
-    if (best >= 0.7 && bestC) { got += best * w; bestC.idx.forEach((i) => used.add(i)); }
-  });
-  return { cov: tot ? got / tot : 0, used };
-};
-const vQty = (toks, used) => {
-  let total = 0, found = false, lastCase = false;
-  for (let i = 0; i < toks.length; i++) {
-    const t = toks[i];
-    if (used.has(i) || t.skip) continue;
-    const nx = toks[i + 1];
-    if (t.n !== null) {
-      let v = t.n;
-      if (nx && VOICE_CASE.has(nx.w)) { v *= 24; i++; lastCase = true; }
-      else if (nx && VOICE_DOZ.has(nx.w)) { v *= 12; i++; lastCase = false; }
-      else if (t.frac && lastCase) { v *= 24; }
-      else lastCase = false;
-      total += v; found = true;
-      continue;
-    }
-    if (VOICE_CASE.has(t.w)) { total += 24; found = true; lastCase = true; continue; }
-    if (VOICE_DOZ.has(t.w)) { total += 12; found = true; continue; }
-  }
-  return found ? vRound(total) : null;
-};
-const vParse = (text, items) => {
-  const toks = vTokens(text);
-  let mode = "set";
-  toks.forEach((t) => {
-    if (VOICE_ADD.has(t.w)) { mode = "add"; t.skip = true; }
-    else if (VOICE_SUB.has(t.w)) { mode = "sub"; t.skip = true; }
-  });
-  const cands = [];
-  toks.forEach((t, i) => {
-    if (t.skip || t.joiner || t.frac || VOICE_STOP.has(t.w) || VOICE_CASE.has(t.w) || VOICE_DOZ.has(t.w)) return;
-    t.cand = true;
-    cands.push({ w: t.n !== null ? String(t.n) : t.w, idx: [i] });
-  });
-  for (let i = 0; i < toks.length - 1; i++) {
-    const a = toks[i], b = toks[i + 1];
-    if (a.cand && b.cand && a.n === null && b.n === null) cands.push({ w: a.w + b.w, idx: [i, i + 1] });
-  }
-  const wordChars = toks.reduce((s, t) => s + (t.cand && t.n === null ? t.w.length : 0), 0);
-  const scored = items.map((it) => {
-    const r = vScoreItem(it._toks, cands);
-    let usedChars = 0;
-    r.used.forEach((i) => { if (toks[i].n === null) usedChars += toks[i].w.length; });
-    const tcov = wordChars ? Math.min(1, usedChars / wordChars) : 0;
-    return { it, score: r.cov * 0.75 + tcov * 0.25, cov: r.cov, tcov, used: r.used };
-  }).filter((s) => s.cov > 0).sort((a, b) => b.score - a.score);
-  const best = scored[0] || null;
-  const used = best ? best.used : new Set();
-  let qty = vQty(toks, used);
-  if (qty === null && best) {
-    // "Buchanans 12": si no queda otro numero, el numero era la cantidad
-    const nums = [...used].filter((i) => toks[i].n !== null).sort((a, b) => a - b);
-    if (nums.length) {
-      const drop = nums[nums.length - 1];
-      qty = vQty(toks, new Set([...used].filter((x) => x !== drop)));
-    }
-  }
-  return { text, mode, qty, best, alts: scored.slice(0, 4) };
-};
-const MicIcon = ({ size = 24 }) => /* @__PURE__ */ React.createElement("svg", { xmlns: "http://www.w3.org/2000/svg", width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2.5", strokeLinecap: "round", strokeLinejoin: "round" }, React.createElement("rect", { x: "9", y: "2", width: "6", height: "12", rx: "3" }), React.createElement("path", { d: "M5 10v1a7 7 0 0 0 14 0v-1" }), React.createElement("line", { x1: "12", y1: "18", x2: "12", y2: "22" }));
-// ----- IA (Firebase AI Logic + Gemini) -----
-const VOICE_AI_SDK = "13.5.1";
-const VOICE_AI_MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
-const VOICE_RECAPTCHA_KEY = "6LeuWVMuAAAAABAdZ5UxVG8fWHuIriQQo9ZwuSvc";
-let voiceAiCache = null;
-const voiceGetModel = async (modelName) => {
-  if (!voiceAiCache) {
-    const appMod = await import(`https://www.gstatic.com/firebasejs/${VOICE_AI_SDK}/firebase-app.js`);
-    const acMod = await import(`https://www.gstatic.com/firebasejs/${VOICE_AI_SDK}/firebase-app-check.js`);
-    const aiMod = await import(`https://www.gstatic.com/firebasejs/${VOICE_AI_SDK}/firebase-ai.js`);
-    const app = appMod.getApps().find((a) => a.name === "voice-ai") || appMod.initializeApp(FIREBASE_CONFIG, "voice-ai");
-    // App Check (Fraud Defense / reCAPTCHA Enterprise): obligatorio para usar la IA
-    let appCheck = null;
-    try { appCheck = acMod.initializeAppCheck(app, { provider: new acMod.ReCaptchaEnterpriseProvider(VOICE_RECAPTCHA_KEY), isTokenAutoRefreshEnabled: true }); } catch (e) { console.warn(e); }
-    const ai = aiMod.getAI(app, { backend: new aiMod.GoogleAIBackend(), useLimitedUseAppCheckTokens: true });
-    voiceAiCache = { aiMod, acMod, appCheck, ai, models: {} };
-  }
-  if (!voiceAiCache.models[modelName]) {
-    voiceAiCache.models[modelName] = voiceAiCache.aiMod.getGenerativeModel(voiceAiCache.ai, { model: modelName, generationConfig: { responseMimeType: "application/json", temperature: 0 } });
-  }
-  return voiceAiCache.models[modelName];
-};
-const voiceTimeout = (p, ms, code) => Promise.race([p, new Promise((_, rej) => setTimeout(() => { const e = new Error(code); e.code = code; rej(e); }, ms))]);
-const voiceBlobToB64 = (blob) => new Promise((res, rej) => {
-  const fr = new FileReader();
-  fr.onload = () => res(String(fr.result).split(",")[1] || "");
-  fr.onerror = () => rej(fr.error);
-  fr.readAsDataURL(blob);
-});
-const voiceBuildPrompt = (catalog, place) => `You are the voice-counting assistant of a bar inventory app. A bartender is counting stock in the zone "${place}" and speaks in Spanish, English or a mix (Spanglish), often with background noise, slang and mispronounced brand names.
-
-PRODUCT CATALOG (id | name | category):
-${catalog.map((c) => `${c.id} | ${c.name} | ${c.category}`).join("\n")}
-
-Listen to the audio and return every product the bartender counts, with its quantity.
-Rules:
-- Match each product to the catalog by meaning and sound, even if mispronounced, shortened or said in Spanish ("Buchas" = Buchanans, "Yack" = Jack Daniels, "el Don Julio blanco", "Titos", "Hennessy"="Jenesi"). Use the exact catalog id.
-- Quantities are in bottles/units. "caja"/"case" = 24 units unless they say a different size. "media"/"half" = 0.5, "un cuarto" = 0.25, "tres cuartos" = 0.75. "dos y media" = 2.5. "media caja" = 12.
-- mode: "set" by default (they state how many there are). "add" if they say más / agrega / suma / plus / add. "sub" if they say menos / quita / resta / minus.
-- If they correct themselves ("no, eran cuatro", "perdón, cinco"), keep only the final value.
-- If the same product is said twice without correction, combine into one item only if they clearly add ("y otras dos"); otherwise keep the last value.
-- If a product cannot be matched confidently, still include it with "id": null and what you heard in "heard". Never invent products or quantities. If no quantity was said, use null.
-- If the audio has no counting speech, return an empty items list.
-
-Return ONLY this JSON:
-{"transcript": "<what was said, verbatim>", "items": [{"id": "<catalog id or null>", "qty": <number or null>, "mode": "set|add|sub", "heard": "<the words used for this product>"}]}`;
-const voiceParseAI = (text) => {
-  let t = String(text || "").trim().replace(/^```(json)?/i, "").replace(/```$/, "").trim();
-  const a = t.indexOf("{"), b = t.lastIndexOf("}");
-  if (a >= 0 && b > a) t = t.slice(a, b + 1);
-  const j = JSON.parse(t);
-  return { transcript: j.transcript || "", items: Array.isArray(j.items) ? j.items : [] };
-};
-const voiceErrText = (e) => {
-  const m = String(e && (e.message || e.code) || e || "");
-  const r = voiceErrTextBase(m);
-  return r === "SETUP" ? r : r + " [" + (e && e.code ? e.code + ": " : "") + m.slice(0, 220) + "]";
-};
-const voiceErrTextBase = (m) => {
-  if (/APPCHECK_TIMEOUT/.test(m)) return "La verificaci\xF3n de la app (reCAPTCHA) no respondi\xF3. Revisa que la clave de Fraud Defense tenga el dominio scanner-pro-app.vercel.app y vuelve a intentar.";
-  if (/SDK_TIMEOUT/.test(m)) return "No se pudo cargar la IA. Revisa el internet y vuelve a intentar.";
-  if (/AI_TIMEOUT/.test(m)) return "La IA tard\xF3 demasiado en responder. Intenta de nuevo con una frase m\xE1s corta.";
-  if (/appCheck|app-check|App Check|recaptcha|401|UNAUTHENTICATED/i.test(m)) return "La verificaci\xF3n de la app fall\xF3. La IA solo funciona abriendo la app desde scanner-pro-app.vercel.app (no como archivo guardado). Si ya est\xE1s ah\xED, recarga la p\xE1gina.";
-  if (/import|fetch dynamically|Failed to fetch|NetworkError|Load failed/i.test(m)) return "No hay conexi\xF3n con la IA. Revisa el internet.";
-  if (/api-not-enabled|not enabled|has not been used|SERVICE_DISABLED|PERMISSION_DENIED|403/i.test(m)) return "SETUP";
-  if (/quota|429|RESOURCE_EXHAUSTED/i.test(m)) return "Se lleg\xF3 al l\xEDmite gratis de la IA por ahora. Espera un minuto o usa el modo B\xE1sico.";
-  return "La IA no respondi\xF3: " + m.slice(0, 160);
-};
-const voicePickMime = () => {
-  if (!window.MediaRecorder || !MediaRecorder.isTypeSupported) return "";
-  return ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/aac", "audio/ogg;codecs=opus"].find((m) => MediaRecorder.isTypeSupported(m)) || "";
-};
-const VoiceCountModal = ({ data, loc, subZone, onUpdate, onClose, onPickZone, onOpenItem }) => {
-  const h = React.createElement;
-  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-  const canRecord = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
-  const readPref = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } };
-  const writePref = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
-  const [engine, setEngine] = useState(() => readPref("voice_engine", canRecord ? "ai" : "basic"));
-  const [lang, setLang] = useState(() => readPref("voice_lang", "es-US"));
-  const [handsFree, setHandsFree] = useState(() => readPref("voice_handsfree", "0") === "1");
-  const [phase, setPhase] = useState("idle"); // idle | listening | thinking
-  const [stage, setStage] = useState("");
-  const [level, setLevel] = useState(0);
-  const [interim, setInterim] = useState("");
-  const [error, setError] = useState("");
-  const [heard, setHeard] = useState("");
-  const [entries, setEntries] = useState([]);
-  const [log, setLog] = useState([]);
-  const [countdown, setCountdown] = useState(0);
-  const [autoArm, setAutoArm] = useState(false);
-  const recRef = useRef(null);
-  const mediaRef = useRef(null);
-  const dataRef = useRef(data);
-  dataRef.current = data;
-  const zones = ZONES_CONFIG[loc] || [];
-  const needsZone = zones.length > 0 && !subZone;
-  const field = zones.length > 0 ? subZone : loc;
-  const zoneObj = zones.find((z) => z.id === subZone);
-  const placeLabel = (VOICE_LOC_LABEL[loc] || loc) + (zoneObj ? " \xB7 " + zoneObj.label : "");
-  const items = useMemo(() => {
-    const out = [];
-    data.forEach((c) => c.items.forEach((i) => out.push({ id: i.id, name: i.name, category: c.category, _toks: vProductTokens(i.name) })));
-    return out;
-  }, [data]);
-  const itemsRef = useRef(items);
-  itemsRef.current = items;
-  const findItem = (id) => {
-    if (id === null || id === void 0) return null;
-    for (const c of dataRef.current) {
-      const m = c.items.find((i) => String(i.id) === String(id));
-      if (m) return { ...m, _category: c.category };
-    }
-    return null;
-  };
-  const suggest = (text, excludeId) => {
-    if (!text) return [];
-    const p = vParse(text, itemsRef.current);
-    return p.alts.map((a) => a.it).filter((it) => String(it.id) !== String(excludeId)).slice(0, 3);
-  };
-  const mkKey = () => Date.now() + "_" + Math.random().toString(36).slice(2, 7);
-  // ---------- Modo IA: grabar audio ----------
-  const cleanupMedia = () => {
-    const m = mediaRef.current;
-    if (!m) return;
-    try { cancelAnimationFrame(m.raf); } catch (e) { }
-    try { m.stream.getTracks().forEach((t) => t.stop()); } catch (e) { }
-    try { m.ctx && m.ctx.close(); } catch (e) { }
-    mediaRef.current = null;
-    setLevel(0);
-  };
-  const sendToAI = async (blob, mime) => {
-    setPhase("thinking");
-    try {
-      const b64 = await voiceBlobToB64(blob);
-      const catalog = itemsRef.current.map((i) => ({ id: i.id, name: i.name, category: i.category }));
-      const prompt = voiceBuildPrompt(catalog, placeLabel);
-      const tryModels = [readPref("voice_ai_model", "")].filter(Boolean).concat(VOICE_AI_MODELS.filter((m) => m !== readPref("voice_ai_model", "")));
-      let out = null, lastErr = null;
-      setStage("Verificando la app\u2026");
-      await voiceTimeout(voiceGetModel(tryModels[0]), 15e3, "SDK_TIMEOUT");
-      if (voiceAiCache.appCheck) await voiceTimeout(voiceAiCache.acMod.getLimitedUseToken(voiceAiCache.appCheck), 15e3, "APPCHECK_TIMEOUT");
-      setStage("La IA est\xE1 entendiendo\u2026");
-      for (const mName of tryModels) {
-        try {
-          const model = await voiceGetModel(mName);
-          const res = await voiceTimeout(model.generateContent([prompt, { inlineData: { data: b64, mimeType: mime } }]), 35e3, "AI_TIMEOUT");
-          out = voiceParseAI(res.response.text());
-          writePref("voice_ai_model", mName);
-          break;
-        } catch (e) {
-          lastErr = e;
-          if (!/not found|404|not supported|is not found|AI_TIMEOUT/i.test(String(e && e.message || e))) break;
-        }
-      }
-      if (!out) throw lastErr || new Error("sin respuesta");
-      setHeard(out.transcript || "");
-      const list = out.items.map((x) => {
-        const it = findItem(x.id);
-        const qty = typeof x.qty === "number" && isFinite(x.qty) ? vRound(x.qty) : null;
-        const mode = x.mode === "add" || x.mode === "sub" ? x.mode : "set";
-        return { key: mkKey(), itemId: it ? it.id : null, heard: x.heard || "", qtyText: qty === null ? "" : String(qty), mode, alts: suggest(x.heard || (it ? it.name : ""), it ? it.id : null) };
-      });
-      setPhase("idle");
-      if (list.length === 0) { setError("No escuch\xE9 ning\xFAn producto. Toca el micr\xF3fono y repite."); playSound("error"); return; }
-      setEntries(list);
-      const allOk = list.every((e) => e.itemId !== null && e.qtyText !== "");
-      setAutoArm(allOk);
-      playSound(allOk ? "add" : "blip");
-    } catch (e) {
-      console.warn(e);
-      setPhase("idle");
-      setError(voiceErrText(e));
-      playSound("error");
-    }
-  };
-  const startAI = async () => {
-    if (!canRecord) { setError("Este navegador no puede grabar audio. Usa el modo B\xE1sico."); return; }
-    stopAll();
-    setError(""); setHeard(""); setEntries([]); setInterim("");
-    let stream;
-    try {
-      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
-    } catch (e) {
-      setError("Permite el micr\xF3fono para esta p\xE1gina en la configuraci\xF3n del navegador.");
-      return;
-    }
-    const mime = voicePickMime();
-    let rec;
-    try { rec = new MediaRecorder(stream, mime ? { mimeType: mime } : void 0); } catch (e) { rec = new MediaRecorder(stream); }
-    const chunks = [];
-    const st = { stream, rec, ctx: null, raf: 0, spoke: false, cancelled: false };
-    mediaRef.current = st;
-    rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
-    rec.onstop = () => {
-      const spoke = st.spoke, cancelled = st.cancelled;
-      const type = (rec.mimeType || mime || "audio/webm").split(";")[0];
-      cleanupMedia();
-      if (cancelled) { setPhase("idle"); return; }
-      const blob = new Blob(chunks, { type });
-      if (!spoke || blob.size < 1200) { setPhase("idle"); setError("No escuch\xE9 nada. Toca el micr\xF3fono y habla de nuevo."); return; }
-      sendToAI(blob, type);
-    };
-    rec.start(250);
-    setPhase("listening");
-    playSound("blip");
-    // Detecta cuando dejas de hablar
-    try {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      const ctx = new AC();
-      st.ctx = ctx;
-      const src = ctx.createMediaStreamSource(stream);
-      const an = ctx.createAnalyser();
-      an.fftSize = 1024;
-      src.connect(an);
-      const buf = new Uint8Array(an.fftSize);
-      const t0 = Date.now();
-      let lastLoud = t0, floor = 0, floorN = 0, lastUi = 0;
-      const tick = () => {
-        if (rec.state !== "recording") return;
-        an.getByteTimeDomainData(buf);
-        let sum = 0;
-        for (let i = 0; i < buf.length; i++) { const v = (buf[i] - 128) / 128; sum += v * v; }
-        const rms = Math.sqrt(sum / buf.length);
-        const now = Date.now();
-        if (now - t0 < 350) { floor = (floor * floorN + rms) / (floorN + 1); floorN++; }
-        const thr = Math.max(0.035, floor * 2.6);
-        if (rms > thr) { st.spoke = true; lastLoud = now; }
-        if (now - lastUi > 80) { setLevel(Math.min(1, rms * 6)); lastUi = now; }
-        if (st.spoke && now - lastLoud > 1500 || now - t0 > 25e3 || !st.spoke && now - t0 > 8e3) { try { rec.stop(); } catch (e) { } return; }
-        st.raf = requestAnimationFrame(tick);
-      };
-      tick();
-    } catch (e) {
-      st.spoke = true; // sin detector: se para con el boton
-    }
-  };
-  const finishAI = () => { const m = mediaRef.current; if (m && m.rec.state === "recording") { m.spoke = true; try { m.rec.stop(); } catch (e) { } } };
-  // ---------- Modo basico: dictado del navegador ----------
-  const startBasic = () => {
-    if (!SR) { setError("Este navegador no tiene dictado por voz. Usa el modo IA."); return; }
-    stopAll();
-    setError(""); setHeard(""); setEntries([]); setInterim("");
-    let r;
-    try { r = new SR(); } catch (e) { setError("No se pudo iniciar el micr\xF3fono."); return; }
-    r.lang = lang; r.interimResults = true; r.maxAlternatives = 4; r.continuous = false;
-    r.onresult = (e) => {
-      let txt = "";
-      for (let i = e.resultIndex; i < e.results.length; i++) {
-        const res = e.results[i];
-        if (res.isFinal) {
-          const alts = [];
-          for (let j = 0; j < res.length; j++) alts.push(res[j].transcript);
-          let bestP = null;
-          alts.forEach((a) => { const p = vParse(a, itemsRef.current); const s = (p.best ? p.best.score : 0) + (p.qty !== null ? 0.2 : 0); if (!bestP || s > bestP._s) { p._s = s; bestP = p; } });
-          setInterim("");
-          setHeard(bestP ? bestP.text : alts[0] || "");
-          if (!bestP || !bestP.best) { setError("No encontr\xE9 ese producto en la lista."); playSound("error"); return; }
-          const top = bestP.best, second = bestP.alts[1];
-          const gap = second ? top.score - second.score : 1;
-          const confident = bestP.qty !== null && (top.score >= 0.85 && gap >= 0.15 || top.tcov >= 0.99 && gap >= 0.3);
-          setEntries([{ key: mkKey(), itemId: top.it.id, heard: bestP.text, qtyText: bestP.qty !== null ? String(bestP.qty) : "", mode: bestP.mode, alts: bestP.alts.slice(1, 4).map((a) => a.it) }]);
-          setAutoArm(confident);
-          playSound(confident ? "add" : "blip");
-        } else txt += res[0].transcript;
-      }
-      if (txt) setInterim(txt);
-    };
-    r.onerror = (e) => {
-      setPhase("idle");
-      if (e.error === "not-allowed" || e.error === "service-not-allowed") setError("Permite el micr\xF3fono para esta p\xE1gina en la configuraci\xF3n del navegador.");
-      else if (e.error === "no-speech") setError("No escuch\xE9 nada. Toca el micr\xF3fono y habla de nuevo.");
-      else if (e.error !== "aborted") setError("Error de voz: " + e.error);
-    };
-    r.onend = () => setPhase((p) => p === "listening" ? "idle" : p);
-    recRef.current = r;
-    setPhase("listening");
-    try { r.start(); } catch (e) { setPhase("idle"); }
-  };
-  const stopAll = () => {
-    try { recRef.current && recRef.current.abort(); } catch (e) { }
-    recRef.current = null;
-    const m = mediaRef.current;
-    if (m) { m.cancelled = true; try { m.rec.state === "recording" ? m.rec.stop() : cleanupMedia(); } catch (e) { cleanupMedia(); } }
-  };
-  const start = () => engine === "ai" ? startAI() : startBasic();
-  const onMic = () => {
-    if (phase === "thinking") return;
-    if (phase === "listening") { engine === "ai" ? finishAI() : stopAll(); if (engine !== "ai") setPhase("idle"); return; }
-    start();
-  };
-  useEffect(() => {
-    if (!needsZone) start();
-    return () => stopAll();
-  }, []);
-  // ---------- Guardar ----------
-  const entryInfo = (e) => {
-    const it = findItem(e.itemId);
-    const qn = e.qtyText.trim() === "" ? null : parseFloat(e.qtyText.replace(",", "."));
-    const qtyValid = qn !== null && !isNaN(qn) && qn >= 0;
-    const before = it ? parseFloat(it[field]) || 0 : 0;
-    const next = !qtyValid ? before : e.mode === "add" ? vRound(before + qn) : e.mode === "sub" ? Math.max(0, vRound(before - qn)) : vRound(qn);
-    const blocked = !!(it && field === "bar1_cooler" && /corona|modelo/i.test(it.name));
-    return { it, qtyValid, before, next, blocked, ok: !!it && qtyValid && !blocked };
-  };
-  const applyValue = (itemId, value, fld, lc) => {
-    const it = findItem(itemId);
-    if (!it) return null;
-    const zs = ZONES_CONFIG[lc] || [];
-    const prevVal = parseFloat(it[fld]) || 0;
-    const patch = {};
-    if (zs.length > 0) {
-      let total = 0;
-      zs.forEach((z) => { total += z.id === fld ? value : parseFloat(it[z.id]) || 0; });
-      patch[fld] = value;
-      patch[lc] = vRound(total);
-    } else patch[lc] = value;
-    onUpdate(itemId, patch);
-    return prevVal;
-  };
-  const readyEntries = entries.map((e) => ({ e, info: entryInfo(e) })).filter((x) => x.info.ok);
-  const saveAll = () => {
-    if (needsZone || readyEntries.length === 0) return;
-    // varias en una sola actualizacion para no pisar cambios
-    const touched = {};
-    const newLog = [];
-    readyEntries.forEach(({ e, info }) => {
-      const id = String(info.it.id);
-      const base = touched[id] || info.it;
-      const before = parseFloat(base[field]) || 0;
-      const qn = parseFloat(e.qtyText.replace(",", "."));
-      const next = e.mode === "add" ? vRound(before + qn) : e.mode === "sub" ? Math.max(0, vRound(before - qn)) : vRound(qn);
-      touched[id] = { ...base, [field]: next };
-      newLog.push({ key: mkKey(), id: info.it.id, name: info.it.name, before: parseFloat(info.it[field]) || 0, after: next, field, loc });
-    });
-    Object.keys(touched).forEach((id) => {
-      const it = touched[id];
-      const patch = {};
-      if (zones.length > 0) {
-        let total = 0;
-        zones.forEach((z) => { total += parseFloat(it[z.id]) || 0; });
-        patch[field] = it[field];
-        patch[loc] = vRound(total);
-      } else patch[loc] = it[field];
-      onUpdate(it.id, patch);
-    });
-    setLog((l) => newLog.reverse().concat(l).slice(0, 60));
-    playSound("success");
-    const left = entries.filter((e) => !entryInfo(e).ok);
-    setEntries(left);
-    setCountdown(0);
-    setAutoArm(false);
-    if (left.length === 0) { setHeard(""); setTimeout(() => start(), 450); }
-  };
-  const saveRef = useRef(saveAll);
-  saveRef.current = saveAll;
-  const undo = (entry) => {
-    applyValue(entry.id, entry.before, entry.field, entry.loc);
-    setLog((l) => l.map((x) => x.key === entry.key ? { ...x, undone: true } : x));
-    playSound("sub");
-  };
-  const allReady = entries.length > 0 && readyEntries.length === entries.length;
-  useEffect(() => {
-    if (!handsFree || !autoArm || !allReady) { setCountdown(0); return; }
-    setCountdown(2);
-    const t1 = setTimeout(() => setCountdown(1), 1e3);
-    const t2 = setTimeout(() => saveRef.current(), 2e3);
-    return () => { clearTimeout(t1); clearTimeout(t2); };
-  }, [autoArm, handsFree, entries.length]);
-  const editEntry = (key, patch) => { setAutoArm(false); setEntries((list) => list.map((e) => e.key === key ? { ...e, ...patch } : e)); };
-  const removeEntry = (key) => { setAutoArm(false); setEntries((list) => list.filter((e) => e.key !== key)); };
-  const fieldLabel = (fld, lc) => {
-    const z = (ZONES_CONFIG[lc] || []).find((x) => x.id === fld);
-    return (VOICE_LOC_LABEL[lc] || lc) + (z ? " \xB7 " + z.label : "");
-  };
-  const chip = (label, sel, onClick, key) => h("button", { key: key || label, onClick, className: "voice-chip" + (sel ? " sel" : "") }, label);
-  const setEng = (v) => { stopAll(); setPhase("idle"); setEngine(v); writePref("voice_engine", v); setError(""); };
-  // ---------- Pantalla ----------
-  const statusText = phase === "listening" ? engine === "ai" ? "Te escucho\u2026 habla y haz una pausa al terminar" : "Escuchando\u2026" : phase === "thinking" ? stage || "La IA est\xE1 entendiendo\u2026" : "Toca el micr\xF3fono para hablar";
-  const ring = phase === "listening" && engine === "ai" ? { boxShadow: `0 0 0 ${Math.round(6 + level * 26)}px rgba(233,169,99,${0.18 + level * 0.3})` } : null;
-  return h("div", { className: "voice-overlay animate-in" },
-    h("div", { className: "modal-industrial voice-panel" },
-      h("div", { className: "flex justify-between items-center", style: { marginBottom: 12 } },
-        h("div", null,
-          h("h2", { className: "text-xl font-extrabold text-[var(--text-main)]" }, "Conteo por voz"),
-          h("div", { className: "zone-label", style: { marginTop: 4 } }, needsZone ? "Sin zona elegida" : placeLabel)),
-        h("button", { onClick: () => { stopAll(); onClose(); }, className: "bg-[#F1F4F9] hover:bg-[#E7EBF2] text-[var(--text-main)] h-10 w-10 flex items-center justify-center font-bold text-lg rounded-xl transition-colors" }, "\u2715")),
-      h("div", { className: "flex items-center justify-between", style: { gap: 8, marginBottom: 16, flexWrap: "wrap" } },
-        h("div", { className: "flex", style: { gap: 6 } },
-          chip("\u2728 IA", engine === "ai", () => setEng("ai"), "eai"),
-          chip("B\xE1sico", engine === "basic", () => setEng("basic"), "eb"),
-          engine === "basic" && chip(lang === "es-US" ? "ES" : "EN", false, () => { const v = lang === "es-US" ? "en-US" : "es-US"; setLang(v); writePref("voice_lang", v); }, "lg")),
-        chip(handsFree ? "Manos libres: S\xED" : "Manos libres: No", handsFree, () => { const v = !handsFree; setHandsFree(v); writePref("voice_handsfree", v ? "1" : "0"); }, "hf")),
-      needsZone ? h("div", { className: "voice-box", style: { textAlign: "center" } },
-        h("div", { className: "font-bold text-[var(--text-main)]", style: { marginBottom: 12 } }, "Primero elige la zona donde est\xE1s contando."),
-        h("button", { onClick: () => { stopAll(); onPickZone(); }, className: "voice-primary" }, "Elegir zona")) : h(React.Fragment, null,
-        h("div", { className: "flex flex-col items-center", style: { gap: 10, marginBottom: 14 } },
-          h("button", { onClick: onMic, className: "voice-mic" + (phase === "listening" && engine !== "ai" ? " on" : "") + (phase === "thinking" ? " thinking" : ""), style: ring, "aria-label": "Micr\xF3fono" }, phase === "thinking" ? h("div", { className: "voice-spin" }) : h(MicIcon, { size: 40 })),
-          h("div", { className: "text-sm font-semibold text-[var(--text-soft)]", style: { textAlign: "center" } }, statusText),
-          phase === "listening" && engine === "ai" && h("button", { onClick: finishAI, className: "voice-secondary", style: { padding: "6px 14px", fontSize: 13 } }, "Listo, ya dije todo"),
-          interim && h("div", { className: "text-base text-[var(--text-main)]", style: { fontStyle: "italic", textAlign: "center" } }, "\xAB", interim, "\xBB"),
-          error === "SETUP" ? h("div", { className: "voice-error", style: { textAlign: "left" } },
-            h("b", null, "Falta activar la IA en Firebase (una sola vez):"), h("br"),
-            "1. Entra a console.firebase.google.com \u2192 proyecto master-control-palmas.", h("br"),
-            "2. Men\xFA \xABAI Logic\xBB (en Build / Compilaci\xF3n) \u2192 \xABGet started\xBB.", h("br"),
-            "3. Elige \xABGemini Developer API\xBB (la gratis) y confirma.", h("br"),
-            "Mientras tanto puedes usar el modo B\xE1sico.") : error && h("div", { className: "voice-error" }, error)),
-        heard && h("div", { className: "text-xs text-[var(--text-soft)] font-semibold", style: { marginBottom: 8 } }, "Escuch\xE9: \xAB", heard, "\xBB"),
-        entries.length > 0 && h("div", { className: "space-y-2", style: { marginBottom: 12 } }, entries.map((e) => {
-          const info = entryInfo(e);
-          return h("div", { key: e.key, className: "voice-box", style: { padding: 12 } },
-            h("div", { className: "flex justify-between items-start", style: { gap: 8 } },
-              h("div", { className: "min-w-0", style: { flex: 1 } },
-                info.it ? h(React.Fragment, null,
-                  h("div", { className: "text-lg font-extrabold text-[var(--text-main)]", style: { lineHeight: 1.15 } }, info.it.name),
-                  h("div", { className: "text-xs text-[var(--text-soft)] font-semibold" }, info.it._category)) : h("div", { className: "text-sm font-bold", style: { color: "#FBBF24" } }, "No lo identifiqu\xE9: \xAB", e.heard || "?", "\xBB")),
-              h("button", { onClick: () => removeEntry(e.key), className: "text-[var(--text-soft)] font-bold", style: { padding: "2px 6px" }, "aria-label": "Quitar" }, "\u2715")),
-            info.blocked ? h("div", { style: { marginTop: 8 } },
-              h("div", { className: "text-sm text-[var(--text-main)]", style: { marginBottom: 8 } }, "En Cooler Beer este producto se cuenta por compartimento (S1\u2013S4)."),
-              h("button", { onClick: () => { stopAll(); onOpenItem(info.it); }, className: "voice-secondary", style: { padding: "8px 12px", fontSize: 13 } }, "Abrir conteo por compartimento")) : info.it && h("div", { className: "flex items-center", style: { gap: 8, marginTop: 10, flexWrap: "wrap" } },
-              h("div", { className: "flex", style: { gap: 4 } },
-                chip("Poner", e.mode === "set", () => editEntry(e.key, { mode: "set" }), "m1"),
-                chip("+", e.mode === "add", () => editEntry(e.key, { mode: "add" }), "m2"),
-                chip("\u2212", e.mode === "sub", () => editEntry(e.key, { mode: "sub" }), "m3")),
-              h("input", { type: "number", inputMode: "decimal", value: e.qtyText, placeholder: "?", onFocus: () => setAutoArm(false), onChange: (ev) => editEntry(e.key, { qtyText: ev.target.value }), className: "search-industrial", style: { width: 84, padding: "8px 10px", fontSize: 22, fontWeight: 800, textAlign: "center" } }),
-              h("div", { className: "text-xs text-[var(--text-soft)] font-semibold", style: { lineHeight: 1.3 } }, "Antes ", h("b", { className: "text-[var(--text-main)]" }, info.before), h("br"), "Queda ", h("b", { style: { color: "var(--c-premium-1)", fontSize: 16 } }, info.qtyValid ? info.next : "\u2014"))),
-            (!info.it || e.alts && e.alts.length > 0) && h("div", { style: { marginTop: 8 } },
-              h("div", { className: "text-[10px] text-[var(--text-soft)] font-bold uppercase tracking-wider", style: { marginBottom: 4 } }, info.it ? "\xBFEra otro?" : "\xBFCu\xE1l era?"),
-              h("div", { className: "flex flex-wrap", style: { gap: 6 } }, (e.alts || []).map((a) => chip(a.name, false, () => editEntry(e.key, { itemId: a.id, alts: suggest(e.heard || a.name, a.id) }), "a" + a.id)))));
-        })),
-        entries.length > 0 && h("div", { className: "flex", style: { gap: 8, marginBottom: 14 } },
-          h("button", { onClick: saveAll, disabled: readyEntries.length === 0, className: "voice-primary", style: { flex: 1, opacity: readyEntries.length ? 1 : 0.5 } }, countdown > 0 ? "Guardando en " + countdown + "\u2026" : readyEntries.length > 1 ? "Guardar " + readyEntries.length + " productos" : "Guardar"),
-          countdown > 0 ? h("button", { onClick: () => setAutoArm(false), className: "voice-secondary" }, "Cancelar") : h("button", { onClick: start, className: "voice-secondary" }, "Repetir")),
-        entries.length === 0 && log.length === 0 && phase !== "thinking" && h("div", { className: "voice-box text-sm text-[var(--text-soft)]", style: { marginBottom: 14 } },
-          h("div", { className: "font-bold text-[var(--text-main)]", style: { marginBottom: 6 } }, "Puedes hablar normal"),
-          h("div", null, "\xAB Tengo tres Don Julio blanco y dos y media de Casamigos reposado \xBB"),
-          h("div", null, "\xAB Heineken dos cajas, Corona una caja y media \xBB"),
-          h("div", null, "\xAB Buchanans cuatro\u2026 no, perd\xF3n, cinco \xBB"),
-          h("div", null, "\xAB Agrega una de Tito's \xBB"),
-          h("div", { style: { marginTop: 6 } }, "Se guarda en la zona de arriba. Revisa y toca Guardar; con Manos libres se guarda solo.")),
-        log.length > 0 && h("div", null,
-          h("div", { className: "text-xs text-[var(--text-soft)] font-bold uppercase tracking-wider", style: { marginBottom: 6 } }, "Guardado en esta sesi\xF3n (", log.filter((x) => !x.undone).length, ")"),
-          h("div", { className: "space-y-2" }, log.map((x) => h("div", { key: x.key, className: "voice-row", style: { opacity: x.undone ? 0.45 : 1 } },
-            h("div", { className: "min-w-0", style: { flex: 1 } },
-              h("div", { className: "font-semibold text-sm text-[var(--text-main)] truncate", style: { textDecoration: x.undone ? "line-through" : "none" } }, x.name),
-              h("div", { className: "text-xs text-[var(--text-soft)]" }, fieldLabel(x.field, x.loc), " \xB7 ", x.before, " \u2192 ", x.after)),
-            !x.undone && h("button", { onClick: () => undo(x), className: "voice-secondary", style: { padding: "6px 10px", fontSize: 12 } }, "Deshacer"))))))));
-};
-
 function App() {
   var _a;
   const [auth, setAuth] = useState(false);
@@ -1451,8 +878,6 @@ function App() {
   const [showPurchases, setShowPurchases] = useState(false);
   const [showBestSellers, setShowBestSellers] = useState(false);
   const [showShoppingList, setShowShoppingList] = useState(false);
-  const [showVoice, setShowVoice] = useState(false);
-  const voiceAfterLocRef = useRef(false);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("Connecting...");
   const [pendingBarcode, setPendingBarcode] = useState(null);
@@ -1566,11 +991,7 @@ function App() {
       }
       return i;
     }) }));
-    setData((cur) => cur.map((cat) => __spreadProps(__spreadValues({}, cat), { items: cat.items.map((i) => {
-      if (i.id !== id) return i;
-      if (typeof fieldOrObj === "object") return __spreadProps(__spreadValues(__spreadValues({}, i), fieldOrObj), { last_updated: timestamp });
-      return __spreadProps(__spreadValues({}, i), { [fieldOrObj]: val, last_updated: timestamp });
-    }) })));
+    setData(newData);
     if (window.fb) {
       try {
         const db = window.fb.getFirestore();
@@ -1707,12 +1128,10 @@ function App() {
     }
     if (found) {
       setEditItem(found);
-      setScanning(false);
       playSound("success");
     } else {
       playSound("error");
       setPendingBarcode(txt);
-      setScanning(false);
     }
   };
   const handleLinkBarcode = (item) => {
@@ -1778,17 +1197,16 @@ function App() {
       const hasQty = qty > 0;
       return /* @__PURE__ */ React.createElement("div", { key: item.id, onClick: () => setEditItem({ ...item, _category: cat.category }), className: `p-3.5 rounded-xl flex justify-between items-center cursor-pointer transition-all ${hasQty ? "bg-white/90" : "bg-white/40 hover:bg-white/70"}` }, /* @__PURE__ */ React.createElement("div", { className: "font-semibold text-sm text-[var(--text-main)]" }, item.name), hasQty && /* @__PURE__ */ React.createElement("div", { className: "bg-[var(--text-main)] text-white font-bold font-mono text-sm px-2.5 py-1 rounded-lg" }, qty));
     })));
-  })), /* @__PURE__ */ React.createElement("button", { onClick: () => setScanning(true), className: "fixed bottom-8 left-1/2 -translate-x-1/2 h-16 w-16 scan-fab-teal text-white rounded-full flex items-center justify-center z-30 active:scale-90 transition-transform" }, /* @__PURE__ */ React.createElement(Icons.Scan, { className: "w-7 h-7" })), /* @__PURE__ */ React.createElement("button", { onClick: () => setShowVoice(true), className: "voice-fab", "aria-label": "Conteo por voz" }, /* @__PURE__ */ React.createElement(MicIcon, { size: 24 })), showVoice && /* @__PURE__ */ React.createElement(VoiceCountModal, { data, loc, subZone, onUpdate: handleUpdate, onClose: () => setShowVoice(false), onPickZone: () => { voiceAfterLocRef.current = true; setShowVoice(false); setShowLoc(true); }, onOpenItem: (it) => { setShowVoice(false); setEditItem(it); } }), pendingBarcode && /* @__PURE__ */ React.createElement(LinkModal, { barcode: pendingBarcode, data, onLink: handleLinkBarcode, onClose: () => {
+  })), /* @__PURE__ */ React.createElement("button", { onClick: () => setScanning(true), className: "fixed bottom-8 left-1/2 -translate-x-1/2 h-16 w-16 scan-fab-teal text-white rounded-full flex items-center justify-center z-30 active:scale-90 transition-transform" }, /* @__PURE__ */ React.createElement(Icons.Scan, { className: "w-7 h-7" })), pendingBarcode && /* @__PURE__ */ React.createElement(LinkModal, { barcode: pendingBarcode, data, onLink: handleLinkBarcode, onClose: () => {
     setPendingBarcode(null);
-    setTimeout(() => setScanning(true), 300);
-  } }), showPremium && /* @__PURE__ */ React.createElement(PremiumControlModal, { onClose: () => setShowPremium(false), data, onUpdateStickers: updateItemStickers }), showPurchases && /* @__PURE__ */ React.createElement(PurchasesLogModal, { onClose: () => setShowPurchases(false), data }), showBestSellers && /* @__PURE__ */ React.createElement(BestSellersModal, { onClose: () => setShowBestSellers(false), data }), showShoppingList && /* @__PURE__ */ React.createElement(ShoppingListModal, { onClose: () => setShowShoppingList(false), data }), showCheck && /* @__PURE__ */ React.createElement(ReviewModal, { onClose: () => setShowCheck(false), data, onUpdate: handleUpdate }), showLoc && /* @__PURE__ */ React.createElement(LocationModal, { onClose: () => { voiceAfterLocRef.current = false; setShowLoc(false); }, onSelect: (l, s) => {
+    if (!scanning) setTimeout(() => setScanning(true), 300);
+  } }), showPremium && /* @__PURE__ */ React.createElement(PremiumControlModal, { onClose: () => setShowPremium(false), data, onUpdateStickers: updateItemStickers }), showPurchases && /* @__PURE__ */ React.createElement(PurchasesLogModal, { onClose: () => setShowPurchases(false), data }), showBestSellers && /* @__PURE__ */ React.createElement(BestSellersModal, { onClose: () => setShowBestSellers(false), data }), showShoppingList && /* @__PURE__ */ React.createElement(ShoppingListModal, { onClose: () => setShowShoppingList(false), data }), showCheck && /* @__PURE__ */ React.createElement(ReviewModal, { onClose: () => setShowCheck(false), data, onUpdate: handleUpdate }), showLoc && /* @__PURE__ */ React.createElement(LocationModal, { onClose: () => setShowLoc(false), onSelect: (l, s) => {
     setLoc(l);
     setSubZone(s);
     setShowLoc(false);
-    if (voiceAfterLocRef.current) { voiceAfterLocRef.current = false; setTimeout(() => setShowVoice(true), 150); }
-  } }), scanning && /* @__PURE__ */ React.createElement(ScannerModal, { onScan: handleScan, onClose: () => setScanning(false) }), calibratingItem && /* @__PURE__ */ React.createElement(BottleCalibrationModal, { item: calibratingItem, onClose: () => setCalibratingItem(null), onSave: saveBottleWeights }), editItem && /* @__PURE__ */ React.createElement(QuickEditModal, { item: editItem, category: editItem?._category, initialLocation: loc, initialSubZone: subZone, onClose: () => setEditItem(null), onOpenCalibration: setCalibratingItem, onContinue: () => {
+  } }), scanning && /* @__PURE__ */ React.createElement(ScannerModal, { onScan: handleScan, onClose: () => setScanning(false), paused: !!editItem || !!pendingBarcode }), calibratingItem && /* @__PURE__ */ React.createElement(BottleCalibrationModal, { item: calibratingItem, onClose: () => setCalibratingItem(null), onSave: saveBottleWeights }), editItem && /* @__PURE__ */ React.createElement(QuickEditModal, { item: editItem, category: editItem?._category, initialLocation: loc, initialSubZone: subZone, onClose: () => setEditItem(null), onOpenCalibration: setCalibratingItem, onContinue: () => {
     setEditItem(null);
-    setTimeout(() => setScanning(true), 300);
+    if (!scanning) setTimeout(() => setScanning(true), 300);
   }, onUpdate: handleUpdate, scaleWeight, isScaleConnected, onConnectScale: handleConnectScale }));
 }
 const root = ReactDOM.createRoot(document.getElementById("root"));
