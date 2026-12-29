@@ -289,6 +289,9 @@
         .voice-error { font-size: 0.8rem; font-weight: 600; color: #FDA4AF; background: rgba(244,63,94,0.10); border: 1px solid rgba(244,63,94,0.3); border-radius: 0.75rem; padding: 0.6rem 0.8rem; text-align: center; }
         .voice-fab { position: fixed; bottom: 2.25rem; left: calc(50% + 2.9rem); width: 3.5rem; height: 3.5rem; border-radius: 9999px; display: flex; align-items: center; justify-content: center; z-index: 30; color: var(--text-main); background: var(--card); border: 1px solid rgba(233,169,99,0.45); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 10px 24px -12px rgba(0,0,0,0.8); }
         .voice-fab:active { transform: scale(0.9); }
+        .voice-mic.thinking { opacity: 0.85; }
+        .voice-spin { width: 2.4rem; height: 2.4rem; border-radius: 9999px; border: 4px solid rgba(31,20,12,0.25); border-top-color: #1F140C; animation: voiceSpin 0.8s linear infinite; }
+        @keyframes voiceSpin { to { transform: rotate(360deg); } }
     </style>
 </head>
 <body>
@@ -984,21 +987,89 @@ const vParse = (text, items) => {
   return { text, mode, qty, best, alts: scored.slice(0, 4) };
 };
 const MicIcon = ({ size = 24 }) => /* @__PURE__ */ React.createElement("svg", { xmlns: "http://www.w3.org/2000/svg", width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2.5", strokeLinecap: "round", strokeLinejoin: "round" }, React.createElement("rect", { x: "9", y: "2", width: "6", height: "12", rx: "3" }), React.createElement("path", { d: "M5 10v1a7 7 0 0 0 14 0v-1" }), React.createElement("line", { x1: "12", y1: "18", x2: "12", y2: "22" }));
+// ----- IA (Firebase AI Logic + Gemini) -----
+const VOICE_AI_SDK = "13.5.1";
+const VOICE_AI_MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
+const VOICE_RECAPTCHA_KEY = "6LeuWVMuAAAAAInrS_36XLL_dJKww_W10_SJRD7N";
+let voiceAiCache = null;
+const voiceGetModel = async (modelName) => {
+  if (!voiceAiCache) {
+    const appMod = await import(`https://www.gstatic.com/firebasejs/${VOICE_AI_SDK}/firebase-app.js`);
+    const acMod = await import(`https://www.gstatic.com/firebasejs/${VOICE_AI_SDK}/firebase-app-check.js`);
+    const aiMod = await import(`https://www.gstatic.com/firebasejs/${VOICE_AI_SDK}/firebase-ai.js`);
+    const app = appMod.getApps().find((a) => a.name === "voice-ai") || appMod.initializeApp(FIREBASE_CONFIG, "voice-ai");
+    // App Check (Fraud Defense / reCAPTCHA Enterprise): obligatorio para usar la IA
+    acMod.initializeAppCheck(app, { provider: new acMod.ReCaptchaEnterpriseProvider(VOICE_RECAPTCHA_KEY), isTokenAutoRefreshEnabled: true });
+    const ai = aiMod.getAI(app, { backend: new aiMod.GoogleAIBackend(), useLimitedUseAppCheckTokens: true });
+    voiceAiCache = { aiMod, ai, models: {} };
+  }
+  if (!voiceAiCache.models[modelName]) {
+    voiceAiCache.models[modelName] = voiceAiCache.aiMod.getGenerativeModel(voiceAiCache.ai, { model: modelName, generationConfig: { responseMimeType: "application/json", temperature: 0 } });
+  }
+  return voiceAiCache.models[modelName];
+};
+const voiceBlobToB64 = (blob) => new Promise((res, rej) => {
+  const fr = new FileReader();
+  fr.onload = () => res(String(fr.result).split(",")[1] || "");
+  fr.onerror = () => rej(fr.error);
+  fr.readAsDataURL(blob);
+});
+const voiceBuildPrompt = (catalog, place) => `You are the voice-counting assistant of a bar inventory app. A bartender is counting stock in the zone "${place}" and speaks in Spanish, English or a mix (Spanglish), often with background noise, slang and mispronounced brand names.
+
+PRODUCT CATALOG (id | name | category):
+${catalog.map((c) => `${c.id} | ${c.name} | ${c.category}`).join("\n")}
+
+Listen to the audio and return every product the bartender counts, with its quantity.
+Rules:
+- Match each product to the catalog by meaning and sound, even if mispronounced, shortened or said in Spanish ("Buchas" = Buchanans, "Yack" = Jack Daniels, "el Don Julio blanco", "Titos", "Hennessy"="Jenesi"). Use the exact catalog id.
+- Quantities are in bottles/units. "caja"/"case" = 24 units unless they say a different size. "media"/"half" = 0.5, "un cuarto" = 0.25, "tres cuartos" = 0.75. "dos y media" = 2.5. "media caja" = 12.
+- mode: "set" by default (they state how many there are). "add" if they say más / agrega / suma / plus / add. "sub" if they say menos / quita / resta / minus.
+- If they correct themselves ("no, eran cuatro", "perdón, cinco"), keep only the final value.
+- If the same product is said twice without correction, combine into one item only if they clearly add ("y otras dos"); otherwise keep the last value.
+- If a product cannot be matched confidently, still include it with "id": null and what you heard in "heard". Never invent products or quantities. If no quantity was said, use null.
+- If the audio has no counting speech, return an empty items list.
+
+Return ONLY this JSON:
+{"transcript": "<what was said, verbatim>", "items": [{"id": "<catalog id or null>", "qty": <number or null>, "mode": "set|add|sub", "heard": "<the words used for this product>"}]}`;
+const voiceParseAI = (text) => {
+  let t = String(text || "").trim().replace(/^```(json)?/i, "").replace(/```$/, "").trim();
+  const a = t.indexOf("{"), b = t.lastIndexOf("}");
+  if (a >= 0 && b > a) t = t.slice(a, b + 1);
+  const j = JSON.parse(t);
+  return { transcript: j.transcript || "", items: Array.isArray(j.items) ? j.items : [] };
+};
+const voiceErrText = (e) => {
+  const m = String(e && (e.message || e.code) || e || "");
+  if (/appCheck|app-check|App Check|recaptcha|401|UNAUTHENTICATED/i.test(m)) return "La verificaci\xF3n de la app fall\xF3. La IA solo funciona abriendo la app desde scanner-pro-app.vercel.app (no como archivo guardado). Si ya est\xE1s ah\xED, recarga la p\xE1gina.";
+  if (/import|fetch dynamically|Failed to fetch|NetworkError|Load failed/i.test(m)) return "No hay conexi\xF3n con la IA. Revisa el internet.";
+  if (/api-not-enabled|not enabled|has not been used|SERVICE_DISABLED|PERMISSION_DENIED|403/i.test(m)) return "SETUP";
+  if (/quota|429|RESOURCE_EXHAUSTED/i.test(m)) return "Se lleg\xF3 al l\xEDmite gratis de la IA por ahora. Espera un minuto o usa el modo B\xE1sico.";
+  return "La IA no respondi\xF3: " + m.slice(0, 160);
+};
+const voicePickMime = () => {
+  if (!window.MediaRecorder || !MediaRecorder.isTypeSupported) return "";
+  return ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/aac", "audio/ogg;codecs=opus"].find((m) => MediaRecorder.isTypeSupported(m)) || "";
+};
 const VoiceCountModal = ({ data, loc, subZone, onUpdate, onClose, onPickZone, onOpenItem }) => {
   const h = React.createElement;
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const canRecord = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
   const readPref = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (e) { return d; } };
   const writePref = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } };
+  const [engine, setEngine] = useState(() => readPref("voice_engine", canRecord ? "ai" : "basic"));
   const [lang, setLang] = useState(() => readPref("voice_lang", "es-US"));
   const [handsFree, setHandsFree] = useState(() => readPref("voice_handsfree", "0") === "1");
-  const [listening, setListening] = useState(false);
+  const [phase, setPhase] = useState("idle"); // idle | listening | thinking
+  const [level, setLevel] = useState(0);
   const [interim, setInterim] = useState("");
-  const [error, setError] = useState(SR ? "" : "Este navegador no tiene reconocimiento de voz. Usa Chrome en Android o Safari en iPhone.");
-  const [result, setResult] = useState(null);
-  const [qtyText, setQtyText] = useState("");
+  const [error, setError] = useState("");
+  const [heard, setHeard] = useState("");
+  const [entries, setEntries] = useState([]);
   const [log, setLog] = useState([]);
   const [countdown, setCountdown] = useState(0);
+  const [autoArm, setAutoArm] = useState(false);
   const recRef = useRef(null);
+  const mediaRef = useRef(null);
   const dataRef = useRef(data);
   dataRef.current = data;
   const zones = ZONES_CONFIG[loc] || [];
@@ -1014,42 +1085,140 @@ const VoiceCountModal = ({ data, loc, subZone, onUpdate, onClose, onPickZone, on
   const itemsRef = useRef(items);
   itemsRef.current = items;
   const findItem = (id) => {
+    if (id === null || id === void 0) return null;
     for (const c of dataRef.current) {
-      const m = c.items.find((i) => i.id === id);
+      const m = c.items.find((i) => String(i.id) === String(id));
       if (m) return { ...m, _category: c.category };
     }
     return null;
   };
-  const handleFinal = (alts) => {
-    setInterim("");
-    let bestP = null;
-    alts.forEach((a) => {
-      const p = vParse(a, itemsRef.current);
-      const s = (p.best ? p.best.score : 0) + (p.qty !== null ? 0.2 : 0);
-      if (!bestP || s > bestP._s) { p._s = s; bestP = p; }
-    });
-    if (!bestP || !bestP.best) {
-      setResult({ heard: alts[0] || "", noMatch: true });
+  const suggest = (text, excludeId) => {
+    if (!text) return [];
+    const p = vParse(text, itemsRef.current);
+    return p.alts.map((a) => a.it).filter((it) => String(it.id) !== String(excludeId)).slice(0, 3);
+  };
+  const mkKey = () => Date.now() + "_" + Math.random().toString(36).slice(2, 7);
+  // ---------- Modo IA: grabar audio ----------
+  const cleanupMedia = () => {
+    const m = mediaRef.current;
+    if (!m) return;
+    try { cancelAnimationFrame(m.raf); } catch (e) { }
+    try { m.stream.getTracks().forEach((t) => t.stop()); } catch (e) { }
+    try { m.ctx && m.ctx.close(); } catch (e) { }
+    mediaRef.current = null;
+    setLevel(0);
+  };
+  const sendToAI = async (blob, mime) => {
+    setPhase("thinking");
+    try {
+      const b64 = await voiceBlobToB64(blob);
+      const catalog = itemsRef.current.map((i) => ({ id: i.id, name: i.name, category: i.category }));
+      const prompt = voiceBuildPrompt(catalog, placeLabel);
+      const tryModels = [readPref("voice_ai_model", "")].filter(Boolean).concat(VOICE_AI_MODELS.filter((m) => m !== readPref("voice_ai_model", "")));
+      let out = null, lastErr = null;
+      for (const mName of tryModels) {
+        try {
+          const model = await voiceGetModel(mName);
+          const res = await model.generateContent([prompt, { inlineData: { data: b64, mimeType: mime } }]);
+          out = voiceParseAI(res.response.text());
+          writePref("voice_ai_model", mName);
+          break;
+        } catch (e) {
+          lastErr = e;
+          if (!/not found|404|not supported|is not found/i.test(String(e && e.message || e))) break;
+        }
+      }
+      if (!out) throw lastErr || new Error("sin respuesta");
+      setHeard(out.transcript || "");
+      const list = out.items.map((x) => {
+        const it = findItem(x.id);
+        const qty = typeof x.qty === "number" && isFinite(x.qty) ? vRound(x.qty) : null;
+        const mode = x.mode === "add" || x.mode === "sub" ? x.mode : "set";
+        return { key: mkKey(), itemId: it ? it.id : null, heard: x.heard || "", qtyText: qty === null ? "" : String(qty), mode, alts: suggest(x.heard || (it ? it.name : ""), it ? it.id : null) };
+      });
+      setPhase("idle");
+      if (list.length === 0) { setError("No escuch\xE9 ning\xFAn producto. Toca el micr\xF3fono y repite."); playSound("error"); return; }
+      setEntries(list);
+      const allOk = list.every((e) => e.itemId !== null && e.qtyText !== "");
+      setAutoArm(allOk);
+      playSound(allOk ? "add" : "blip");
+    } catch (e) {
+      console.warn(e);
+      setPhase("idle");
+      setError(voiceErrText(e));
       playSound("error");
+    }
+  };
+  const startAI = async () => {
+    if (!canRecord) { setError("Este navegador no puede grabar audio. Usa el modo B\xE1sico."); return; }
+    stopAll();
+    setError(""); setHeard(""); setEntries([]); setInterim("");
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    } catch (e) {
+      setError("Permite el micr\xF3fono para esta p\xE1gina en la configuraci\xF3n del navegador.");
       return;
     }
-    const top = bestP.best, second = bestP.alts[1];
-    const gap = second ? top.score - second.score : 1;
-    const confident = bestP.qty !== null && (top.score >= 0.85 && gap >= 0.15 || top.tcov >= 0.99 && gap >= 0.3);
-    setResult({ heard: bestP.text, itemId: top.it.id, mode: bestP.mode, alts: bestP.alts.map((a) => a.it), confident });
-    setQtyText(bestP.qty !== null ? String(bestP.qty) : "");
-    playSound(confident ? "add" : "blip");
+    const mime = voicePickMime();
+    let rec;
+    try { rec = new MediaRecorder(stream, mime ? { mimeType: mime } : void 0); } catch (e) { rec = new MediaRecorder(stream); }
+    const chunks = [];
+    const st = { stream, rec, ctx: null, raf: 0, spoke: false, cancelled: false };
+    mediaRef.current = st;
+    rec.ondataavailable = (e) => { if (e.data && e.data.size) chunks.push(e.data); };
+    rec.onstop = () => {
+      const spoke = st.spoke, cancelled = st.cancelled;
+      const type = (rec.mimeType || mime || "audio/webm").split(";")[0];
+      cleanupMedia();
+      if (cancelled) { setPhase("idle"); return; }
+      const blob = new Blob(chunks, { type });
+      if (!spoke || blob.size < 1200) { setPhase("idle"); setError("No escuch\xE9 nada. Toca el micr\xF3fono y habla de nuevo."); return; }
+      sendToAI(blob, type);
+    };
+    rec.start(250);
+    setPhase("listening");
+    playSound("blip");
+    // Detecta cuando dejas de hablar
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      const ctx = new AC();
+      st.ctx = ctx;
+      const src = ctx.createMediaStreamSource(stream);
+      const an = ctx.createAnalyser();
+      an.fftSize = 1024;
+      src.connect(an);
+      const buf = new Uint8Array(an.fftSize);
+      const t0 = Date.now();
+      let lastLoud = t0, floor = 0, floorN = 0, lastUi = 0;
+      const tick = () => {
+        if (rec.state !== "recording") return;
+        an.getByteTimeDomainData(buf);
+        let sum = 0;
+        for (let i = 0; i < buf.length; i++) { const v = (buf[i] - 128) / 128; sum += v * v; }
+        const rms = Math.sqrt(sum / buf.length);
+        const now = Date.now();
+        if (now - t0 < 350) { floor = (floor * floorN + rms) / (floorN + 1); floorN++; }
+        const thr = Math.max(0.035, floor * 2.6);
+        if (rms > thr) { st.spoke = true; lastLoud = now; }
+        if (now - lastUi > 80) { setLevel(Math.min(1, rms * 6)); lastUi = now; }
+        if (st.spoke && now - lastLoud > 1500 || now - t0 > 25e3 || !st.spoke && now - t0 > 8e3) { try { rec.stop(); } catch (e) { } return; }
+        st.raf = requestAnimationFrame(tick);
+      };
+      tick();
+    } catch (e) {
+      st.spoke = true; // sin detector: se para con el boton
+    }
   };
-  const stop = () => { try { recRef.current && recRef.current.abort(); } catch (e) { } setListening(false); setInterim(""); };
-  const start = () => {
-    if (!SR) return;
-    try { recRef.current && recRef.current.abort(); } catch (e) { }
+  const finishAI = () => { const m = mediaRef.current; if (m && m.rec.state === "recording") { m.spoke = true; try { m.rec.stop(); } catch (e) { } } };
+  // ---------- Modo basico: dictado del navegador ----------
+  const startBasic = () => {
+    if (!SR) { setError("Este navegador no tiene dictado por voz. Usa el modo IA."); return; }
+    stopAll();
+    setError(""); setHeard(""); setEntries([]); setInterim("");
     let r;
     try { r = new SR(); } catch (e) { setError("No se pudo iniciar el micr\xF3fono."); return; }
-    r.lang = lang;
-    r.interimResults = true;
-    r.maxAlternatives = 4;
-    r.continuous = false;
+    r.lang = lang; r.interimResults = true; r.maxAlternatives = 4; r.continuous = false;
     r.onresult = (e) => {
       let txt = "";
       for (let i = e.resultIndex; i < e.results.length; i++) {
@@ -1057,37 +1226,58 @@ const VoiceCountModal = ({ data, loc, subZone, onUpdate, onClose, onPickZone, on
         if (res.isFinal) {
           const alts = [];
           for (let j = 0; j < res.length; j++) alts.push(res[j].transcript);
-          handleFinal(alts);
+          let bestP = null;
+          alts.forEach((a) => { const p = vParse(a, itemsRef.current); const s = (p.best ? p.best.score : 0) + (p.qty !== null ? 0.2 : 0); if (!bestP || s > bestP._s) { p._s = s; bestP = p; } });
+          setInterim("");
+          setHeard(bestP ? bestP.text : alts[0] || "");
+          if (!bestP || !bestP.best) { setError("No encontr\xE9 ese producto en la lista."); playSound("error"); return; }
+          const top = bestP.best, second = bestP.alts[1];
+          const gap = second ? top.score - second.score : 1;
+          const confident = bestP.qty !== null && (top.score >= 0.85 && gap >= 0.15 || top.tcov >= 0.99 && gap >= 0.3);
+          setEntries([{ key: mkKey(), itemId: top.it.id, heard: bestP.text, qtyText: bestP.qty !== null ? String(bestP.qty) : "", mode: bestP.mode, alts: bestP.alts.slice(1, 4).map((a) => a.it) }]);
+          setAutoArm(confident);
+          playSound(confident ? "add" : "blip");
         } else txt += res[0].transcript;
       }
       if (txt) setInterim(txt);
     };
     r.onerror = (e) => {
-      setListening(false);
+      setPhase("idle");
       if (e.error === "not-allowed" || e.error === "service-not-allowed") setError("Permite el micr\xF3fono para esta p\xE1gina en la configuraci\xF3n del navegador.");
       else if (e.error === "no-speech") setError("No escuch\xE9 nada. Toca el micr\xF3fono y habla de nuevo.");
-      else if (e.error === "network") setError("El reconocimiento de voz necesita internet.");
       else if (e.error !== "aborted") setError("Error de voz: " + e.error);
     };
-    r.onend = () => setListening(false);
+    r.onend = () => setPhase((p) => p === "listening" ? "idle" : p);
     recRef.current = r;
-    setError("");
-    setInterim("");
-    setResult(null);
-    setListening(true);
-    try { r.start(); } catch (e) { setListening(false); }
+    setPhase("listening");
+    try { r.start(); } catch (e) { setPhase("idle"); }
+  };
+  const stopAll = () => {
+    try { recRef.current && recRef.current.abort(); } catch (e) { }
+    recRef.current = null;
+    const m = mediaRef.current;
+    if (m) { m.cancelled = true; try { m.rec.state === "recording" ? m.rec.stop() : cleanupMedia(); } catch (e) { cleanupMedia(); } }
+  };
+  const start = () => engine === "ai" ? startAI() : startBasic();
+  const onMic = () => {
+    if (phase === "thinking") return;
+    if (phase === "listening") { engine === "ai" ? finishAI() : stopAll(); if (engine !== "ai") setPhase("idle"); return; }
+    start();
   };
   useEffect(() => {
-    if (SR && !needsZone) start();
-    return () => { try { recRef.current && recRef.current.abort(); } catch (e) { } };
+    if (!needsZone) start();
+    return () => stopAll();
   }, []);
-  const resultItem = result && result.itemId ? findItem(result.itemId) : null;
-  const blocked = !!(resultItem && field === "bar1_cooler" && /corona|modelo/i.test(resultItem.name));
-  const qtyNum = qtyText.trim() === "" ? null : parseFloat(qtyText.replace(",", "."));
-  const qtyValid = qtyNum !== null && !isNaN(qtyNum) && qtyNum >= 0;
-  const before = resultItem ? parseFloat(resultItem[field]) || 0 : 0;
-  const mode = result && result.mode || "set";
-  const nextVal = !qtyValid ? before : mode === "add" ? vRound(before + qtyNum) : mode === "sub" ? Math.max(0, vRound(before - qtyNum)) : vRound(qtyNum);
+  // ---------- Guardar ----------
+  const entryInfo = (e) => {
+    const it = findItem(e.itemId);
+    const qn = e.qtyText.trim() === "" ? null : parseFloat(e.qtyText.replace(",", "."));
+    const qtyValid = qn !== null && !isNaN(qn) && qn >= 0;
+    const before = it ? parseFloat(it[field]) || 0 : 0;
+    const next = !qtyValid ? before : e.mode === "add" ? vRound(before + qn) : e.mode === "sub" ? Math.max(0, vRound(before - qn)) : vRound(qn);
+    const blocked = !!(it && field === "bar1_cooler" && /corona|modelo/i.test(it.name));
+    return { it, qtyValid, before, next, blocked, ok: !!it && qtyValid && !blocked };
+  };
   const applyValue = (itemId, value, fld, lc) => {
     const it = findItem(itemId);
     if (!it) return null;
@@ -1103,89 +1293,126 @@ const VoiceCountModal = ({ data, loc, subZone, onUpdate, onClose, onPickZone, on
     onUpdate(itemId, patch);
     return prevVal;
   };
-  const save = () => {
-    if (!resultItem || blocked || !qtyValid || needsZone) return;
-    const prevVal = applyValue(resultItem.id, nextVal, field, loc);
-    if (prevVal === null) return;
-    setLog((l) => [{ key: Date.now() + "_" + resultItem.id, id: resultItem.id, name: resultItem.name, before: prevVal, after: nextVal, field, loc, place: placeLabel }].concat(l).slice(0, 40));
+  const readyEntries = entries.map((e) => ({ e, info: entryInfo(e) })).filter((x) => x.info.ok);
+  const saveAll = () => {
+    if (needsZone || readyEntries.length === 0) return;
+    // varias en una sola actualizacion para no pisar cambios
+    const touched = {};
+    const newLog = [];
+    readyEntries.forEach(({ e, info }) => {
+      const id = String(info.it.id);
+      const base = touched[id] || info.it;
+      const before = parseFloat(base[field]) || 0;
+      const qn = parseFloat(e.qtyText.replace(",", "."));
+      const next = e.mode === "add" ? vRound(before + qn) : e.mode === "sub" ? Math.max(0, vRound(before - qn)) : vRound(qn);
+      touched[id] = { ...base, [field]: next };
+      newLog.push({ key: mkKey(), id: info.it.id, name: info.it.name, before: parseFloat(info.it[field]) || 0, after: next, field, loc });
+    });
+    Object.keys(touched).forEach((id) => {
+      const it = touched[id];
+      const patch = {};
+      if (zones.length > 0) {
+        let total = 0;
+        zones.forEach((z) => { total += parseFloat(it[z.id]) || 0; });
+        patch[field] = it[field];
+        patch[loc] = vRound(total);
+      } else patch[loc] = it[field];
+      onUpdate(it.id, patch);
+    });
+    setLog((l) => newLog.reverse().concat(l).slice(0, 60));
     playSound("success");
-    setResult(null);
-    setQtyText("");
+    const left = entries.filter((e) => !entryInfo(e).ok);
+    setEntries(left);
     setCountdown(0);
-    setTimeout(() => start(), 450);
+    setAutoArm(false);
+    if (left.length === 0) { setHeard(""); setTimeout(() => start(), 450); }
   };
-  const saveRef = useRef(save);
-  saveRef.current = save;
+  const saveRef = useRef(saveAll);
+  saveRef.current = saveAll;
   const undo = (entry) => {
     applyValue(entry.id, entry.before, entry.field, entry.loc);
     setLog((l) => l.map((x) => x.key === entry.key ? { ...x, undone: true } : x));
     playSound("sub");
   };
+  const allReady = entries.length > 0 && readyEntries.length === entries.length;
   useEffect(() => {
-    if (!handsFree || !result || !result.confident || blocked || !qtyValid) { setCountdown(0); return; }
+    if (!handsFree || !autoArm || !allReady) { setCountdown(0); return; }
     setCountdown(2);
     const t1 = setTimeout(() => setCountdown(1), 1e3);
     const t2 = setTimeout(() => saveRef.current(), 2e3);
     return () => { clearTimeout(t1); clearTimeout(t2); };
-  }, [result, handsFree]);
-  const cancelAuto = () => { if (result && result.confident) setResult({ ...result, confident: false }); };
+  }, [autoArm, handsFree, entries.length]);
+  const editEntry = (key, patch) => { setAutoArm(false); setEntries((list) => list.map((e) => e.key === key ? { ...e, ...patch } : e)); };
+  const removeEntry = (key) => { setAutoArm(false); setEntries((list) => list.filter((e) => e.key !== key)); };
   const fieldLabel = (fld, lc) => {
     const z = (ZONES_CONFIG[lc] || []).find((x) => x.id === fld);
     return (VOICE_LOC_LABEL[lc] || lc) + (z ? " \xB7 " + z.label : "");
   };
   const chip = (label, sel, onClick, key) => h("button", { key: key || label, onClick, className: "voice-chip" + (sel ? " sel" : "") }, label);
+  const setEng = (v) => { stopAll(); setPhase("idle"); setEngine(v); writePref("voice_engine", v); setError(""); };
+  // ---------- Pantalla ----------
+  const statusText = phase === "listening" ? engine === "ai" ? "Te escucho\u2026 habla y haz una pausa al terminar" : "Escuchando\u2026" : phase === "thinking" ? "La IA est\xE1 entendiendo\u2026" : "Toca el micr\xF3fono para hablar";
+  const ring = phase === "listening" && engine === "ai" ? { boxShadow: `0 0 0 ${Math.round(6 + level * 26)}px rgba(233,169,99,${0.18 + level * 0.3})` } : null;
   return h("div", { className: "voice-overlay animate-in" },
     h("div", { className: "modal-industrial voice-panel" },
       h("div", { className: "flex justify-between items-center", style: { marginBottom: 12 } },
         h("div", null,
           h("h2", { className: "text-xl font-extrabold text-[var(--text-main)]" }, "Conteo por voz"),
           h("div", { className: "zone-label", style: { marginTop: 4 } }, needsZone ? "Sin zona elegida" : placeLabel)),
-        h("button", { onClick: () => { stop(); onClose(); }, className: "bg-[#F1F4F9] hover:bg-[#E7EBF2] text-[var(--text-main)] h-10 w-10 flex items-center justify-center font-bold text-lg rounded-xl transition-colors" }, "\u2715")),
+        h("button", { onClick: () => { stopAll(); onClose(); }, className: "bg-[#F1F4F9] hover:bg-[#E7EBF2] text-[var(--text-main)] h-10 w-10 flex items-center justify-center font-bold text-lg rounded-xl transition-colors" }, "\u2715")),
       h("div", { className: "flex items-center justify-between", style: { gap: 8, marginBottom: 16, flexWrap: "wrap" } },
         h("div", { className: "flex", style: { gap: 6 } },
-          chip("Espa\xF1ol", lang === "es-US", () => { setLang("es-US"); writePref("voice_lang", "es-US"); }, "es"),
-          chip("English", lang === "en-US", () => { setLang("en-US"); writePref("voice_lang", "en-US"); }, "en")),
+          chip("\u2728 IA", engine === "ai", () => setEng("ai"), "eai"),
+          chip("B\xE1sico", engine === "basic", () => setEng("basic"), "eb"),
+          engine === "basic" && chip(lang === "es-US" ? "ES" : "EN", false, () => { const v = lang === "es-US" ? "en-US" : "es-US"; setLang(v); writePref("voice_lang", v); }, "lg")),
         chip(handsFree ? "Manos libres: S\xED" : "Manos libres: No", handsFree, () => { const v = !handsFree; setHandsFree(v); writePref("voice_handsfree", v ? "1" : "0"); }, "hf")),
       needsZone ? h("div", { className: "voice-box", style: { textAlign: "center" } },
         h("div", { className: "font-bold text-[var(--text-main)]", style: { marginBottom: 12 } }, "Primero elige la zona donde est\xE1s contando."),
-        h("button", { onClick: () => { stop(); onPickZone(); }, className: "voice-primary" }, "Elegir zona")) : h(React.Fragment, null,
+        h("button", { onClick: () => { stopAll(); onPickZone(); }, className: "voice-primary" }, "Elegir zona")) : h(React.Fragment, null,
         h("div", { className: "flex flex-col items-center", style: { gap: 10, marginBottom: 14 } },
-          h("button", { onClick: () => listening ? stop() : start(), disabled: !SR, className: "voice-mic" + (listening ? " on" : ""), "aria-label": listening ? "Detener" : "Hablar" }, h(MicIcon, { size: 40 })),
-          h("div", { className: "text-sm font-semibold text-[var(--text-soft)]", style: { textAlign: "center" } }, listening ? "Escuchando\u2026 di el producto y la cantidad" : "Toca el micr\xF3fono para hablar"),
+          h("button", { onClick: onMic, className: "voice-mic" + (phase === "listening" && engine !== "ai" ? " on" : "") + (phase === "thinking" ? " thinking" : ""), style: ring, "aria-label": "Micr\xF3fono" }, phase === "thinking" ? h("div", { className: "voice-spin" }) : h(MicIcon, { size: 40 })),
+          h("div", { className: "text-sm font-semibold text-[var(--text-soft)]", style: { textAlign: "center" } }, statusText),
+          phase === "listening" && engine === "ai" && h("button", { onClick: finishAI, className: "voice-secondary", style: { padding: "6px 14px", fontSize: 13 } }, "Listo, ya dije todo"),
           interim && h("div", { className: "text-base text-[var(--text-main)]", style: { fontStyle: "italic", textAlign: "center" } }, "\xAB", interim, "\xBB"),
-          error && h("div", { className: "voice-error" }, error)),
-        result && h("div", { className: "voice-box", style: { marginBottom: 14 } },
-          h("div", { className: "text-xs text-[var(--text-soft)] font-semibold", style: { marginBottom: 8 } }, "Escuch\xE9: \xAB", result.heard, "\xBB"),
-          result.noMatch ? h("div", null,
-            h("div", { className: "font-bold text-[var(--text-main)]", style: { marginBottom: 10 } }, "No encontr\xE9 ese producto en la lista."),
-            h("button", { onClick: start, className: "voice-primary" }, "Intentar de nuevo")) : resultItem && h("div", null,
-            h("div", { className: "text-2xl font-extrabold text-[var(--text-main)]", style: { lineHeight: 1.1 } }, resultItem.name),
-            h("div", { className: "text-xs text-[var(--text-soft)] font-semibold", style: { marginTop: 2, marginBottom: 12 } }, resultItem._category),
-            blocked ? h("div", null,
-              h("div", { className: "text-sm text-[var(--text-main)]", style: { marginBottom: 10 } }, "En Cooler Beer este producto se cuenta por compartimento (S1\u2013S4). \xC1brelo en el conteo normal."),
-              h("button", { onClick: () => { stop(); onOpenItem(resultItem); }, className: "voice-primary" }, "Abrir conteo por compartimento")) : h(React.Fragment, null,
-              h("div", { className: "flex", style: { gap: 6, marginBottom: 10 } },
-                chip("Poner", mode === "set", () => setResult({ ...result, mode: "set", confident: false }), "m1"),
-                chip("Sumar", mode === "add", () => setResult({ ...result, mode: "add", confident: false }), "m2"),
-                chip("Restar", mode === "sub", () => setResult({ ...result, mode: "sub", confident: false }), "m3")),
-              h("div", { className: "flex items-center", style: { gap: 10, marginBottom: 10 } },
-                h("input", { type: "number", inputMode: "decimal", value: qtyText, placeholder: "Cantidad", onFocus: cancelAuto, onChange: (e) => { setQtyText(e.target.value); cancelAuto(); }, className: "search-industrial", style: { width: 120, padding: "12px 14px", fontSize: 26, fontWeight: 800, textAlign: "center" } }),
-                h("div", { className: "text-sm text-[var(--text-soft)] font-semibold" },
-                  "Antes ", h("b", { className: "text-[var(--text-main)]" }, before), h("br"), "Queda ", h("b", { style: { color: "var(--c-premium-1)", fontSize: 20 } }, qtyValid ? nextVal : "\u2014"))),
-              !qtyValid && h("div", { className: "text-xs font-semibold", style: { color: "#FBBF24", marginBottom: 10 } }, "No escuch\xE9 la cantidad. Escr\xEDbela o repite."),
-              h("div", { className: "flex", style: { gap: 8 } },
-                h("button", { onClick: save, disabled: !qtyValid, className: "voice-primary", style: { flex: 1, opacity: qtyValid ? 1 : 0.5 } }, countdown > 0 ? "Guardando en " + countdown + "\u2026" : "Guardar"),
-                countdown > 0 ? h("button", { onClick: cancelAuto, className: "voice-secondary" }, "Cancelar") : h("button", { onClick: start, className: "voice-secondary" }, "Repetir"))),
-            result.alts && result.alts.filter((a) => a.id !== resultItem.id).length > 0 && h("div", { style: { marginTop: 12 } },
-              h("div", { className: "text-xs text-[var(--text-soft)] font-bold uppercase tracking-wider", style: { marginBottom: 6 } }, "\xBFEra otro?"),
-              h("div", { className: "flex flex-wrap", style: { gap: 6 } }, result.alts.filter((a) => a.id !== resultItem.id).slice(0, 3).map((a) => chip(a.name, false, () => setResult({ ...result, itemId: a.id, confident: false }), a.id)))))),
-        !result && log.length === 0 && h("div", { className: "voice-box text-sm text-[var(--text-soft)]", style: { marginBottom: 14 } },
-          h("div", { className: "font-bold text-[var(--text-main)]", style: { marginBottom: 6 } }, "Ejemplos"),
-          h("div", null, "\xAB Don Julio Blanco tres \xBB"),
-          h("div", null, "\xAB Casamigos Reposado dos y media \xBB"),
-          h("div", null, "\xAB Heineken dos cajas \xBB  \u2192 48"),
-          h("div", null, "\xAB Tito's m\xE1s uno \xBB  \u2192 suma 1"),
-          h("div", { style: { marginTop: 6 } }, "Se guarda en la zona de arriba. Revisa y toca Guardar; con Manos libres se guarda solo si est\xE1 seguro.")),
+          error === "SETUP" ? h("div", { className: "voice-error", style: { textAlign: "left" } },
+            h("b", null, "Falta activar la IA en Firebase (una sola vez):"), h("br"),
+            "1. Entra a console.firebase.google.com \u2192 proyecto master-control-palmas.", h("br"),
+            "2. Men\xFA \xABAI Logic\xBB (en Build / Compilaci\xF3n) \u2192 \xABGet started\xBB.", h("br"),
+            "3. Elige \xABGemini Developer API\xBB (la gratis) y confirma.", h("br"),
+            "Mientras tanto puedes usar el modo B\xE1sico.") : error && h("div", { className: "voice-error" }, error)),
+        heard && h("div", { className: "text-xs text-[var(--text-soft)] font-semibold", style: { marginBottom: 8 } }, "Escuch\xE9: \xAB", heard, "\xBB"),
+        entries.length > 0 && h("div", { className: "space-y-2", style: { marginBottom: 12 } }, entries.map((e) => {
+          const info = entryInfo(e);
+          return h("div", { key: e.key, className: "voice-box", style: { padding: 12 } },
+            h("div", { className: "flex justify-between items-start", style: { gap: 8 } },
+              h("div", { className: "min-w-0", style: { flex: 1 } },
+                info.it ? h(React.Fragment, null,
+                  h("div", { className: "text-lg font-extrabold text-[var(--text-main)]", style: { lineHeight: 1.15 } }, info.it.name),
+                  h("div", { className: "text-xs text-[var(--text-soft)] font-semibold" }, info.it._category)) : h("div", { className: "text-sm font-bold", style: { color: "#FBBF24" } }, "No lo identifiqu\xE9: \xAB", e.heard || "?", "\xBB")),
+              h("button", { onClick: () => removeEntry(e.key), className: "text-[var(--text-soft)] font-bold", style: { padding: "2px 6px" }, "aria-label": "Quitar" }, "\u2715")),
+            info.blocked ? h("div", { style: { marginTop: 8 } },
+              h("div", { className: "text-sm text-[var(--text-main)]", style: { marginBottom: 8 } }, "En Cooler Beer este producto se cuenta por compartimento (S1\u2013S4)."),
+              h("button", { onClick: () => { stopAll(); onOpenItem(info.it); }, className: "voice-secondary", style: { padding: "8px 12px", fontSize: 13 } }, "Abrir conteo por compartimento")) : info.it && h("div", { className: "flex items-center", style: { gap: 8, marginTop: 10, flexWrap: "wrap" } },
+              h("div", { className: "flex", style: { gap: 4 } },
+                chip("Poner", e.mode === "set", () => editEntry(e.key, { mode: "set" }), "m1"),
+                chip("+", e.mode === "add", () => editEntry(e.key, { mode: "add" }), "m2"),
+                chip("\u2212", e.mode === "sub", () => editEntry(e.key, { mode: "sub" }), "m3")),
+              h("input", { type: "number", inputMode: "decimal", value: e.qtyText, placeholder: "?", onFocus: () => setAutoArm(false), onChange: (ev) => editEntry(e.key, { qtyText: ev.target.value }), className: "search-industrial", style: { width: 84, padding: "8px 10px", fontSize: 22, fontWeight: 800, textAlign: "center" } }),
+              h("div", { className: "text-xs text-[var(--text-soft)] font-semibold", style: { lineHeight: 1.3 } }, "Antes ", h("b", { className: "text-[var(--text-main)]" }, info.before), h("br"), "Queda ", h("b", { style: { color: "var(--c-premium-1)", fontSize: 16 } }, info.qtyValid ? info.next : "\u2014"))),
+            (!info.it || e.alts && e.alts.length > 0) && h("div", { style: { marginTop: 8 } },
+              h("div", { className: "text-[10px] text-[var(--text-soft)] font-bold uppercase tracking-wider", style: { marginBottom: 4 } }, info.it ? "\xBFEra otro?" : "\xBFCu\xE1l era?"),
+              h("div", { className: "flex flex-wrap", style: { gap: 6 } }, (e.alts || []).map((a) => chip(a.name, false, () => editEntry(e.key, { itemId: a.id, alts: suggest(e.heard || a.name, a.id) }), "a" + a.id)))));
+        })),
+        entries.length > 0 && h("div", { className: "flex", style: { gap: 8, marginBottom: 14 } },
+          h("button", { onClick: saveAll, disabled: readyEntries.length === 0, className: "voice-primary", style: { flex: 1, opacity: readyEntries.length ? 1 : 0.5 } }, countdown > 0 ? "Guardando en " + countdown + "\u2026" : readyEntries.length > 1 ? "Guardar " + readyEntries.length + " productos" : "Guardar"),
+          countdown > 0 ? h("button", { onClick: () => setAutoArm(false), className: "voice-secondary" }, "Cancelar") : h("button", { onClick: start, className: "voice-secondary" }, "Repetir")),
+        entries.length === 0 && log.length === 0 && phase !== "thinking" && h("div", { className: "voice-box text-sm text-[var(--text-soft)]", style: { marginBottom: 14 } },
+          h("div", { className: "font-bold text-[var(--text-main)]", style: { marginBottom: 6 } }, "Puedes hablar normal"),
+          h("div", null, "\xAB Tengo tres Don Julio blanco y dos y media de Casamigos reposado \xBB"),
+          h("div", null, "\xAB Heineken dos cajas, Corona una caja y media \xBB"),
+          h("div", null, "\xAB Buchanans cuatro\u2026 no, perd\xF3n, cinco \xBB"),
+          h("div", null, "\xAB Agrega una de Tito's \xBB"),
+          h("div", { style: { marginTop: 6 } }, "Se guarda en la zona de arriba. Revisa y toca Guardar; con Manos libres se guarda solo.")),
         log.length > 0 && h("div", null,
           h("div", { className: "text-xs text-[var(--text-soft)] font-bold uppercase tracking-wider", style: { marginBottom: 6 } }, "Guardado en esta sesi\xF3n (", log.filter((x) => !x.undone).length, ")"),
           h("div", { className: "space-y-2" }, log.map((x) => h("div", { key: x.key, className: "voice-row", style: { opacity: x.undone ? 0.45 : 1 } },
@@ -1325,7 +1552,11 @@ function App() {
       }
       return i;
     }) }));
-    setData(newData);
+    setData((cur) => cur.map((cat) => __spreadProps(__spreadValues({}, cat), { items: cat.items.map((i) => {
+      if (i.id !== id) return i;
+      if (typeof fieldOrObj === "object") return __spreadProps(__spreadValues(__spreadValues({}, i), fieldOrObj), { last_updated: timestamp });
+      return __spreadProps(__spreadValues({}, i), { [fieldOrObj]: val, last_updated: timestamp });
+    }) })));
     if (window.fb) {
       try {
         const db = window.fb.getFirestore();
