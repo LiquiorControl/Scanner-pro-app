@@ -990,7 +990,7 @@ const MicIcon = ({ size = 24 }) => /* @__PURE__ */ React.createElement("svg", { 
 // ----- IA (Firebase AI Logic + Gemini) -----
 const VOICE_AI_SDK = "13.5.1";
 const VOICE_AI_MODELS = ["gemini-3.8-flash", "gemini-3.5-flash-lite"];
-const VOICE_RECAPTCHA_KEY = "6LeuWVMuAAAAAInrS_36XLL_dJKww_W10_SJRD7N";
+const VOICE_RECAPTCHA_KEY = "6LeuWVMuAAAAABAdZ5UxVG8fWHuIriQQo9ZwuSvc";
 let voiceAiCache = null;
 const voiceGetModel = async (modelName) => {
   if (!voiceAiCache) {
@@ -999,7 +999,7 @@ const voiceGetModel = async (modelName) => {
     const aiMod = await import(`https://www.gstatic.com/firebasejs/${VOICE_AI_SDK}/firebase-ai.js`);
     const app = appMod.getApps().find((a) => a.name === "voice-ai") || appMod.initializeApp(FIREBASE_CONFIG, "voice-ai");
     // App Check (Fraud Defense / reCAPTCHA Enterprise): obligatorio para usar la IA
-    acMod.initializeAppCheck(app, { provider: new acMod.ReCaptchaEnterpriseProvider(VOICE_RECAPTCHA_KEY), isTokenAutoRefreshEnabled: true });
+    try { acMod.initializeAppCheck(app, { provider: new acMod.ReCaptchaEnterpriseProvider(VOICE_RECAPTCHA_KEY), isTokenAutoRefreshEnabled: true }); } catch (e) { console.warn(e); }
     const ai = aiMod.getAI(app, { backend: new aiMod.GoogleAIBackend(), useLimitedUseAppCheckTokens: true });
     voiceAiCache = { aiMod, ai, models: {} };
   }
@@ -1040,6 +1040,10 @@ const voiceParseAI = (text) => {
 };
 const voiceErrText = (e) => {
   const m = String(e && (e.message || e.code) || e || "");
+  const r = voiceErrTextBase(m);
+  return r === "SETUP" ? r : r + " [" + (e && e.code ? e.code + ": " : "") + m.slice(0, 220) + "]";
+};
+const voiceErrTextBase = (m) => {
   if (/appCheck|app-check|App Check|recaptcha|401|UNAUTHENTICATED/i.test(m)) return "La verificaci\xF3n de la app fall\xF3. La IA solo funciona abriendo la app desde scanner-pro-app.vercel.app (no como archivo guardado). Si ya est\xE1s ah\xED, recarga la p\xE1gina.";
   if (/import|fetch dynamically|Failed to fetch|NetworkError|Load failed/i.test(m)) return "No hay conexi\xF3n con la IA. Revisa el internet.";
   if (/api-not-enabled|not enabled|has not been used|SERVICE_DISABLED|PERMISSION_DENIED|403/i.test(m)) return "SETUP";
