@@ -269,6 +269,7 @@
         .shadow-blue-200,.shadow-blue-500,.shadow-blue-500\/25,.shadow-blue-500\/30{--tw-shadow-color:rgba(184,242,59,.35)!important}
     
         /* --- Carbon y lima: ajustes finales --- */
+        .from-\[var\(--c-beers-1\)\] { color: #111111 !important; }
         .zone-label { color: #B8F23B !important; }
         .bg-\[var\(--text-main\)\] { background-color: #B8F23B !important; color: #111111 !important; border-color: transparent !important; }
         .scan-fab-teal { background: #B8F23B !important; color: #111111 !important; box-shadow: 0 0 0 4px rgba(184,242,59,0.25), 0 10px 24px -8px rgba(0,0,0,0.8) !important; }
@@ -283,9 +284,9 @@
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
-        import { getFirestore, doc, onSnapshot, setDoc, getDoc, runTransaction } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
+        import { getFirestore, doc, onSnapshot, setDoc, getDoc, runTransaction, collection, addDoc, getDocs, query, orderBy, limit } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js";
         import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
-        window.fb = { initializeApp, getFirestore, doc, onSnapshot, setDoc, getDoc, runTransaction, getAuth, signInAnonymously, onAuthStateChanged };
+        window.fb = { initializeApp, getFirestore, doc, onSnapshot, setDoc, getDoc, runTransaction, collection, addDoc, getDocs, query, orderBy, limit, getAuth, signInAnonymously, onAuthStateChanged };
     </script>
 
     <script type="module">
@@ -324,7 +325,7 @@ class ErrorBoundary extends Component {
   }
 }
 const FIREBASE_CONFIG = { apiKey: "AIzaSyDqdJcKILp5kQ4sTxVm8Ch5E7oXfMD3BAM", authDomain: "master-control-palmas.firebaseapp.com", projectId: "master-control-palmas", storageBucket: "master-control-palmas.firebasestorage.app", messagingSenderId: "681752784684", appId: "1:681752784684:web:e4a4a4ce96d587380d4689" };
-const PAR_LEVELS = {
+const DEFAULT_PAR_LEVELS = {
   "Crown Royal Regal": 2,
   "Apple Crown Royal": 3,
   "Jack Daniels Black": 3,
@@ -379,13 +380,23 @@ const PAR_LEVELS = {
   "Ginger Ale": 24,
   "Water Bottle": 96
 };
+let PAR_LEVELS = Object.assign({}, DEFAULT_PAR_LEVELS);
+let BAR2_PARS = {};
 const BAR2_PAR_LEVEL = 1;
 const getBar1Target = (name) => PAR_LEVELS[name];
-const getBar2Target = (name) => PAR_LEVELS[name] !== void 0 ? BAR2_PAR_LEVEL : void 0;
+const getBar2Target = (name) => PAR_LEVELS[name] !== void 0 ? (BAR2_PARS[name] !== void 0 ? BAR2_PARS[name] : BAR2_PAR_LEVEL) : void 0;
 const getTotalTarget = (name) => {
   const b1 = getBar1Target(name);
   if (b1 === void 0) return void 0;
-  return b1 + BAR2_PAR_LEVEL;
+  return b1 + getBar2Target(name);
+};
+// Niveles par guardados en Firebase (documento "pars"), editables desde Master Control
+const applyParsDoc = (d) => {
+  if (!d) return false;
+  let changed = false;
+  if (d.bar1 && typeof d.bar1 === "object") { PAR_LEVELS = Object.assign({}, d.bar1); changed = true; }
+  if (d.bar2 && typeof d.bar2 === "object") { BAR2_PARS = Object.assign({}, d.bar2); changed = true; }
+  return changed;
 };
 const isLowStock = (item) => {
   const target = getTotalTarget(item.name);
@@ -592,7 +603,7 @@ const PremiumControlModal = ({ onClose, data, onUpdateStickers }) => {
     playSound("sub");
   };
   const handleScan = (txt) => {
-    const found = items.find((i) => i.barcode && i.barcode.includes(txt) || i.barcode_case && i.barcode_case === txt);
+    const found = items.find((i) => i.barcode && String(i.barcode).split(",").map((c) => c.trim()).includes(String(txt).trim()) || i.barcode_case && i.barcode_case === txt);
     if (found) {
       setSearchTerm(found.name);
       setScanning(false);
@@ -634,7 +645,7 @@ const ShoppingListModal = ({ onClose, data }) => {
       cat.items.forEach((item) => {
         const bar1Target = getBar1Target(item.name);
         if (bar1Target === void 0) return;
-        const bar2Target = BAR2_PAR_LEVEL;
+        const bar2Target = getBar2Target(item.name);
         const target = bar1Target + bar2Target;
         const bar1Qty = parseFloat(item.bar1) || 0;
         const bar2Qty = parseFloat(item.bar2) || 0;
@@ -656,7 +667,19 @@ const ShoppingListModal = ({ onClose, data }) => {
     });
     return list;
   }, [data]);
-  return /* @__PURE__ */ React.createElement("div", { className: "fixed inset-0 z-[85] flex flex-col bg-white animate-in overflow-hidden" }, /* @__PURE__ */ React.createElement("div", { className: "bg-gradient-to-r from-orange-400 to-orange-600 p-5 flex justify-between items-center" }, /* @__PURE__ */ React.createElement("h2", { className: "text-xl font-extrabold text-white flex items-center gap-2" }, /* @__PURE__ */ React.createElement(Icons.ShoppingCart, { size: 20 }), " Shopping List"), /* @__PURE__ */ React.createElement("button", { onClick: onClose, className: "px-5 py-2 bg-white/20 hover:bg-white/30 text-white rounded-xl font-bold text-sm transition-colors" }, "Close")), /* @__PURE__ */ React.createElement("div", { className: "flex-1 overflow-y-auto p-4 bg-[var(--bg-body)]" }, toBuy.length === 0 ? /* @__PURE__ */ React.createElement("div", { className: "text-center text-[var(--text-soft)] mt-20 font-bold text-lg flex flex-col items-center gap-3" }, /* @__PURE__ */ React.createElement(Icons.List, { size: 48, className: "opacity-30" }), "Everything is fully stocked") : /* @__PURE__ */ React.createElement("div", { className: "space-y-2" }, toBuy.map((it, idx) => /* @__PURE__ */ React.createElement("div", { key: idx, className: "bg-white rounded-xl border border-[var(--border-soft)] shadow-sm p-4 flex items-center justify-between gap-3" }, /* @__PURE__ */ React.createElement("div", { className: "min-w-0" }, /* @__PURE__ */ React.createElement("div", { className: "font-bold text-[var(--text-main)] text-base" }, it.name), /* @__PURE__ */ React.createElement("div", { className: "text-xs text-[var(--text-soft)] font-semibold mt-0.5" }, "Stock: ", it.current, " \xB7 Par: ", it.target), /* @__PURE__ */ React.createElement("div", { className: "text-[10px] text-[var(--text-soft)] font-mono mt-1 flex gap-3" }, /* @__PURE__ */ React.createElement("span", null, "Bar 1: ", /* @__PURE__ */ React.createElement("b", { className: it.bar1 < it.bar1Target ? "text-rose-600" : "text-[var(--text-main)]" }, it.bar1, "/", it.bar1Target)), /* @__PURE__ */ React.createElement("span", null, "Bar 2: ", /* @__PURE__ */ React.createElement("b", { className: it.bar2 < it.bar2Target ? "text-rose-600" : "text-[var(--text-main)]" }, it.bar2, "/", it.bar2Target)))), /* @__PURE__ */ React.createElement("div", { className: "text-right flex-shrink-0" }, /* @__PURE__ */ React.createElement("div", { className: "text-orange-600 font-extrabold text-xl" }, it.needed), it.details && /* @__PURE__ */ React.createElement("div", { className: "text-[10px] text-[var(--text-soft)] font-mono" }, it.details)))))));
+  const [copied, setCopied] = useState(false);
+  const shareText = () => {
+    let d = "";
+    try { d = new Date().toLocaleDateString("es", { weekday: "long", day: "numeric", month: "long" }); } catch (e) { }
+    const lines = ["*Pedido Palmas* \u2013 " + d, ""];
+    let lastCat = "";
+    toBuy.forEach((it) => {
+      if (it.category !== lastCat) { if (lastCat) lines.push(""); lines.push("_" + it.category + "_"); lastCat = it.category; }
+      lines.push("\u2022 " + it.name + ": " + it.needed);
+    });
+    return lines.join("\n");
+  };
+  return /* @__PURE__ */ React.createElement("div", { className: "fixed inset-0 z-[85] flex flex-col bg-white animate-in overflow-hidden" }, /* @__PURE__ */ React.createElement("div", { className: "bg-gradient-to-r from-orange-400 to-orange-600 p-5 flex justify-between items-center" }, /* @__PURE__ */ React.createElement("h2", { className: "text-xl font-extrabold text-white flex items-center gap-2" }, /* @__PURE__ */ React.createElement(Icons.ShoppingCart, { size: 20 }), " Shopping List"), /* @__PURE__ */ React.createElement("button", { onClick: onClose, className: "px-5 py-2 bg-white/20 hover:bg-white/30 text-white rounded-xl font-bold text-sm transition-colors" }, "Close")), toBuy.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "p-3 flex gap-2 bg-[var(--bg-body)] border-b border-[var(--border-soft)]" }, /* @__PURE__ */ React.createElement("button", { onClick: () => { const txt = shareText(); window.open("https://wa.me/?text=" + encodeURIComponent(txt), "_blank"); }, className: "flex-1 rounded-xl font-extrabold text-base py-3", style: { background: "#25D366", color: "#0B2E17" } }, "Enviar por WhatsApp"), /* @__PURE__ */ React.createElement("button", { onClick: async () => { const txt = shareText(); try { await navigator.clipboard.writeText(txt); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch (e) { prompt("Copia el pedido:", txt); } }, className: "rounded-xl font-bold text-sm px-4 py-3 bg-[#F1F4F9] text-[var(--text-main)]" }, copied ? "\u2713 Copiado" : "Copiar")), /* @__PURE__ */ React.createElement("div", { className: "flex-1 overflow-y-auto p-4 bg-[var(--bg-body)]" }, toBuy.length === 0 ? /* @__PURE__ */ React.createElement("div", { className: "text-center text-[var(--text-soft)] mt-20 font-bold text-lg flex flex-col items-center gap-3" }, /* @__PURE__ */ React.createElement(Icons.List, { size: 48, className: "opacity-30" }), "Everything is fully stocked") : /* @__PURE__ */ React.createElement("div", { className: "space-y-2" }, toBuy.map((it, idx) => /* @__PURE__ */ React.createElement("div", { key: idx, className: "bg-white rounded-xl border border-[var(--border-soft)] shadow-sm p-4 flex items-center justify-between gap-3" }, /* @__PURE__ */ React.createElement("div", { className: "min-w-0" }, /* @__PURE__ */ React.createElement("div", { className: "font-bold text-[var(--text-main)] text-base" }, it.name), /* @__PURE__ */ React.createElement("div", { className: "text-xs text-[var(--text-soft)] font-semibold mt-0.5" }, "Stock: ", it.current, " \xB7 Par: ", it.target), /* @__PURE__ */ React.createElement("div", { className: "text-[10px] text-[var(--text-soft)] font-mono mt-1 flex gap-3" }, /* @__PURE__ */ React.createElement("span", null, "Bar 1: ", /* @__PURE__ */ React.createElement("b", { className: it.bar1 < it.bar1Target ? "text-rose-600" : "text-[var(--text-main)]" }, it.bar1, "/", it.bar1Target)), /* @__PURE__ */ React.createElement("span", null, "Bar 2: ", /* @__PURE__ */ React.createElement("b", { className: it.bar2 < it.bar2Target ? "text-rose-600" : "text-[var(--text-main)]" }, it.bar2, "/", it.bar2Target)))), /* @__PURE__ */ React.createElement("div", { className: "text-right flex-shrink-0" }, /* @__PURE__ */ React.createElement("div", { className: "text-orange-600 font-extrabold text-xl" }, it.needed), it.details && /* @__PURE__ */ React.createElement("div", { className: "text-[10px] text-[var(--text-soft)] font-mono" }, it.details)))))));
 };
 const LinkModal = ({ barcode, data, onLink, onClose }) => {
   const [search, setSearch] = useState("");
@@ -711,7 +734,7 @@ const BottleCalibrationModal = ({ item, onClose, onSave }) => {
   };
   return /* @__PURE__ */ React.createElement("div", { className: "fixed inset-0 z-[60] flex flex-col items-center justify-center p-4 animate-in bg-[var(--text-main)]/40 backdrop-blur-sm" }, " ", /* @__PURE__ */ React.createElement("div", { className: "modal-industrial w-full max-w-sm p-6 shadow-2xl" }, " ", /* @__PURE__ */ React.createElement("div", { className: "flex justify-between items-center mb-6" }, /* @__PURE__ */ React.createElement("h2", { className: "text-xl font-extrabold text-[var(--text-main)]" }, "Calibrate Scale"), /* @__PURE__ */ React.createElement("button", { onClick: onClose, className: "text-[var(--text-soft)] font-semibold hover:text-[var(--text-main)]" }, "Cancel")), " ", /* @__PURE__ */ React.createElement("div", { className: "text-center mb-6" }, /* @__PURE__ */ React.createElement("h3", { className: "text-lg font-bold text-[var(--text-main)] mb-1" }, item.name), /* @__PURE__ */ React.createElement("p", { className: "text-xs text-[var(--text-soft)] font-medium" }, "Solo en gramos")), " ", /* @__PURE__ */ React.createElement("div", { className: "space-y-4 mb-2" }, " ", /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: "block text-xs font-bold text-[var(--text-soft)] uppercase mb-1.5 tracking-wide" }, "Full Bottle (heaviest)"), /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2" }, /* @__PURE__ */ React.createElement("input", { type: "number", placeholder: "1300", className: "w-full search-industrial p-4 text-xl font-bold", value: full, onChange: (e) => setFull(e.target.value) }), /* @__PURE__ */ React.createElement("span", { className: "text-[var(--text-soft)] font-bold" }, "g"))), " ", /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("label", { className: "block text-xs font-bold text-[var(--text-soft)] uppercase mb-1.5 tracking-wide" }, "Empty Bottle (lightest)"), /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2" }, /* @__PURE__ */ React.createElement("input", { type: "number", placeholder: "500", className: "w-full search-industrial p-4 text-xl font-bold", value: empty, onChange: (e) => setEmpty(e.target.value) }), /* @__PURE__ */ React.createElement("span", { className: "text-[var(--text-soft)] font-bold" }, "g"))), " "), " ", calibError && /* @__PURE__ */ React.createElement("div", { className: "mb-4 bg-rose-50 border border-rose-200 rounded-xl p-2.5 text-xs text-rose-700 font-semibold text-center" }, calibError), " ", justSaved && /* @__PURE__ */ React.createElement("div", { className: "mb-4 bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-xs text-emerald-700 font-bold text-center" }, "\u2713 Saved"), " ", /* @__PURE__ */ React.createElement("button", { onClick: handleSave, className: "w-full bg-gradient-to-r from-[var(--c-beers-1)] to-[var(--c-beers-2)] hover:opacity-95 text-white font-bold py-4 rounded-2xl shadow-lg shadow-blue-500/25 active:scale-[0.98] transition-all" }, "Save Data"), " "), " ");
 };
-const QuickEditModal = ({ item, category, onClose, onContinue, onUpdate, initialLocation, initialSubZone, onOpenCalibration, scaleWeight, isScaleConnected, onConnectScale }) => {
+const QuickEditModal = ({ item, category, onClose, onContinue, onUpdate, initialLocation, initialSubZone, onOpenCalibration, scaleWeight, scaleRaw, isScaleConnected, onConnectScale }) => {
   var _a, _b;
   const [value, setValue] = useState(0);
   const [manualGrams, setManualGrams] = useState("");
@@ -739,8 +762,13 @@ const QuickEditModal = ({ item, category, onClose, onContinue, onUpdate, initial
   const stageUpdate = (patch) => {
     pendingRef.current = __spreadValues(__spreadValues({}, pendingRef.current), patch);
   };
+  const closeSafely = () => {
+    if (Object.keys(pendingRef.current).length > 0 && !confirm("Tienes cambios sin guardar en este producto.\n\n\xBFSalir sin guardar?")) return;
+    pendingRef.current = {};
+    onClose();
+  };
   const commitAndContinue = () => {
-    if (Object.keys(pendingRef.current).length > 0) onUpdate(item.id, pendingRef.current);
+    onUpdate(item.id, __spreadProps(__spreadValues({}, pendingRef.current), { ["counted_" + targetField]: Date.now() }));
     pendingRef.current = {};
     onContinue();
   };
@@ -838,11 +866,128 @@ const QuickEditModal = ({ item, category, onClose, onContinue, onUpdate, initial
   const parTarget = getTotalTarget(item.name);
   const currentTotalStock = (parseFloat(item.bar1) || 0) + (parseFloat(item.bar2) || 0) + (parseFloat(item.bodega) || 0) + (parseFloat(item.barroluco) || 0);
   const needToBuy = parTarget !== void 0 ? Math.max(0, Math.round((parTarget - currentTotalStock) * 100) / 100) : 0;
-  return /* @__PURE__ */ React.createElement("div", { className: "fixed inset-0 z-50 flex flex-col items-center justify-center p-2 animate-in" }, " ", /* @__PURE__ */ React.createElement("div", { className: "w-full max-w-md flex flex-col h-[95vh] rounded-3xl bg-white relative shadow-2xl overflow-hidden" }, " ", /* @__PURE__ */ React.createElement("div", { className: "p-4 border-b border-[var(--border-soft)] flex justify-between items-center bg-white" }, " ", /* @__PURE__ */ React.createElement("div", { className: "overflow-hidden" }, " ", /* @__PURE__ */ React.createElement("h2", { className: "text-xl font-extrabold text-[var(--text-main)] leading-none truncate" }, item.name), " ", /* @__PURE__ */ React.createElement("div", { className: "text-xs text-[var(--text-soft)] font-semibold mt-1" }, initialLocation, " ", subZoneLabel ? `\xB7 ${subZoneLabel}` : ""), " "), " ", /* @__PURE__ */ React.createElement("button", { onClick: onClose, className: "bg-[#F1F4F9] hover:bg-[#E7EBF2] text-[var(--text-main)] h-10 w-10 flex items-center justify-center font-bold text-lg rounded-xl transition-colors" }, "\u2715"), " "), " ", /* @__PURE__ */ React.createElement("div", { className: "flex-1 flex flex-col items-center overflow-y-auto relative bg-[var(--bg-body)] py-4" }, " ", /* @__PURE__ */ React.createElement("div", { className: `text-[7rem] font-extrabold leading-none mb-2 select-none ${diffColor}` }, diffSign, sessionDiff), " ", /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-3 mb-8 w-full px-6" }, " ", /* @__PURE__ */ React.createElement("div", { className: "flex-1 rounded-2xl bg-white shadow-sm border border-[var(--border-soft)] p-3 flex flex-col items-center justify-center" }, " ", /* @__PURE__ */ React.createElement("span", { className: "text-[10px] uppercase font-bold text-[var(--text-soft)] tracking-widest mb-1" }, "Current"), " ", /* @__PURE__ */ React.createElement("span", { className: "text-[var(--text-main)] text-4xl font-extrabold" }, value), " ", scaleAddedValue > 0 && isOpenZone && /* @__PURE__ */ React.createElement("div", { className: "text-xs text-[var(--c-beers-2)] font-bold mt-1" }, " Base: ", startVal, " + ", scaleAddedValue, " "), " "), " ", /* @__PURE__ */ React.createElement("div", { className: "flex-1 rounded-2xl bg-white/60 border border-[var(--border-soft)] p-3 flex flex-col items-center justify-center" }, " ", /* @__PURE__ */ React.createElement("span", { className: "text-[10px] uppercase font-bold text-[var(--text-soft)] tracking-widest mb-1" }, "Previous"), " ", /* @__PURE__ */ React.createElement("span", { className: "text-[var(--text-soft)] text-4xl font-extrabold" }, historyVal), " "), " "), " ", needToBuy > 0 && /* @__PURE__ */ React.createElement("div", { className: "mb-6 mx-6 w-full max-w-sm bg-orange-50 border border-orange-200 rounded-2xl p-3 flex items-center justify-between" }, " ", /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "text-[10px] uppercase font-bold text-orange-500 tracking-widest" }, "Need to buy"), /* @__PURE__ */ React.createElement("div", { className: "text-xs text-orange-700/70 font-medium" }, "Par level: ", parTarget)), " ", /* @__PURE__ */ React.createElement("div", { className: "text-2xl font-extrabold text-orange-600" }, needToBuy), " "), " ", isMultiCount ? /* @__PURE__ */ React.createElement("div", { className: "w-full px-6 max-w-sm" }, " ", /* @__PURE__ */ React.createElement("div", { className: "text-center text-xs text-[var(--text-soft)] font-bold mb-3 uppercase tracking-widest" }, "Count by Compartment"), " ", /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-2 gap-3 mt-2" }, slots.map((sVal, idx) => /* @__PURE__ */ React.createElement("div", { key: idx, className: "relative" }, /* @__PURE__ */ React.createElement("div", { className: "absolute top-2 left-3 text-[10px] text-[var(--text-soft)] font-bold z-10" }, "S", idx + 1), /* @__PURE__ */ React.createElement("input", { type: "number", className: "w-full bg-white border border-[var(--border-soft)] rounded-2xl px-2 py-4 pt-6 text-[var(--text-main)] font-extrabold text-3xl text-center focus:ring-2 focus:ring-[var(--c-beers-1)] outline-none shadow-sm", value: sVal || "", placeholder: "0", onChange: (e) => handleSlotChange(idx, e.target.value) })))), " ") : /* @__PURE__ */ React.createElement(React.Fragment, null, " ", isOpenZone && /* @__PURE__ */ React.createElement("div", { className: "w-full px-6 max-w-sm mb-6" }, " ", !item.weight_full || !item.weight_empty ? /* @__PURE__ */ React.createElement("button", { onClick: () => onOpenCalibration(item), className: "w-full py-4 bg-amber-50 border border-amber-300 text-amber-700 font-bold text-base rounded-2xl flex items-center justify-center gap-2 hover:bg-amber-100 transition-colors" }, /* @__PURE__ */ React.createElement(Icons.Wrench, { size: 18 }), " Calibrate Scale") : /* @__PURE__ */ React.createElement("div", { className: "flex flex-col gap-2" }, " ", /* @__PURE__ */ React.createElement("div", { className: "flex justify-between items-end px-1" }, " ", /* @__PURE__ */ React.createElement("span", { className: "text-xs text-[var(--text-soft)] font-bold uppercase tracking-widest" }, "Digital Scale"), " ", /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2" }, /* @__PURE__ */ React.createElement("button", { onClick: () => onOpenCalibration(item), className: "text-xs font-bold px-3 py-1 rounded-full transition-colors bg-[#F1F4F9] text-[var(--text-soft)] hover:bg-[#E7EBF2]" }, "Recalibrate"), /* @__PURE__ */ React.createElement("button", { onClick: onConnectScale, disabled: isScaleConnected, className: `text-xs font-bold px-3 py-1 rounded-full transition-colors ${isScaleConnected ? "bg-emerald-100 text-emerald-700" : "bg-[#F1F4F9] text-[var(--text-soft)] hover:bg-[#E7EBF2]"}` }, isScaleConnected ? "Connected" : "Connect BT")), " "), " ", /* @__PURE__ */ React.createElement("div", { className: "flex gap-2" }, " ", /* @__PURE__ */ React.createElement("div", { className: "relative w-full" }, " ", /* @__PURE__ */ React.createElement("input", { type: "number", placeholder: "0", className: `w-full bg-white rounded-2xl px-2 py-3 text-[var(--text-main)] font-extrabold text-center text-3xl outline-none placeholder-[#C3CAD8] border shadow-sm ${isScaleConnected ? "border-[var(--c-beers-1)] ring-2 ring-[var(--c-beers-1)]/30" : "border-[var(--border-soft)]"}`, value: manualGrams, onChange: (e) => handleManualInput(e.target.value) }), " ", /* @__PURE__ */ React.createElement("div", { className: "absolute right-4 top-5 text-[var(--text-soft)] font-bold text-sm" }, "g"), " "), " ", value > 0 && scaleAddedValue > 0 && /* @__PURE__ */ React.createElement("button", { onClick: handleAddScaleToTotal, className: "bg-[var(--c-beers-1)]/15 hover:bg-[var(--c-beers-1)]/25 text-[var(--c-beers-2)] rounded-2xl px-4 flex flex-col items-center justify-center min-w-[80px] active:scale-95 transition-all" }, " ", /* @__PURE__ */ React.createElement("span", { className: "text-[10px] font-bold uppercase" }, "Add"), " ", /* @__PURE__ */ React.createElement("span", { className: "text-xl font-extrabold" }, "+", scaleAddedValue), " "), " "), " "), " "), " ", /* @__PURE__ */ scaleBelowEmpty && /* @__PURE__ */ React.createElement("div", { className: "mb-4 mx-6 w-full max-w-sm bg-rose-50 border border-rose-200 rounded-2xl p-3 flex items-center gap-2" }, /* @__PURE__ */ React.createElement("span", { className: "text-lg flex-shrink-0" }, "\u26A0\uFE0F"), /* @__PURE__ */ React.createElement("span", { className: "text-xs text-rose-700 font-semibold" }, "Reading is below the empty bottle weight. Recalibrate this item in Bottle Specs.")), " ", isCaseZone && /* @__PURE__ */ React.createElement("div", { className: "mb-3 mx-6 w-full max-w-sm bg-blue-50 border border-[var(--c-beers-1)]/30 rounded-2xl p-3 flex items-center justify-between" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2" }, /* @__PURE__ */ React.createElement("span", { className: "text-lg" }, "\u{1F4E6}"), /* @__PURE__ */ React.createElement("span", { className: "text-xs text-[var(--c-beers-2)] font-bold uppercase tracking-widest" }, "Cases counted")), /* @__PURE__ */ React.createElement("span", { className: "text-2xl font-extrabold text-[var(--c-beers-2)]" }, caseCount)), " ", React.createElement("div", { className: "grid grid-cols-2 gap-3 w-full px-6 max-w-sm mb-4" }, " ", /* @__PURE__ */ React.createElement("div", { className: "flex flex-col gap-2 items-end" }, " ", isCaseZone && /* @__PURE__ */ React.createElement("button", { onClick: () => handleCaseDelta(-1), className: "w-full h-11 bg-white hover:bg-rose-50 text-rose-600 border border-[var(--border-soft)] rounded-xl font-bold text-sm shadow-sm active:scale-95 transition-all" }, "- Case"), " ", isSmallGroup ? (isCaseZone ? /* @__PURE__ */ React.createElement(React.Fragment, null, " ", /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(-12), className: "w-full h-11 bg-white hover:bg-rose-50 text-rose-600 border border-[var(--border-soft)] rounded-xl font-bold text-sm shadow-sm active:scale-95 transition-all" }, "- 12"), " ") : /* @__PURE__ */ React.createElement(React.Fragment, null, " ", /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(-12), className: "w-full h-11 bg-white hover:bg-rose-50 text-rose-600 border border-[var(--border-soft)] rounded-xl font-bold text-sm shadow-sm active:scale-95 transition-all" }, "- 12"), " ", /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(-6), className: "w-full h-11 bg-white hover:bg-rose-50 text-rose-600 border border-[var(--border-soft)] rounded-xl font-bold text-sm shadow-sm active:scale-95 transition-all" }, "- 6"), " ", /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(-3), className: "w-full h-11 bg-white hover:bg-rose-50 text-rose-600 border border-[var(--border-soft)] rounded-xl font-bold text-sm shadow-sm active:scale-95 transition-all" }, "- 3"), " ")) : /* @__PURE__ */ React.createElement(React.Fragment, null, " ", !isOpenZone && /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(-24), className: "w-full h-11 bg-white hover:bg-rose-50 text-rose-600 border border-[var(--border-soft)] rounded-xl font-bold text-sm shadow-sm active:scale-95 transition-all" }, "- 24"), " ", !isOpenZone && /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(-12), className: "w-full h-11 bg-white hover:bg-rose-50 text-rose-600 border border-[var(--border-soft)] rounded-xl font-bold text-sm shadow-sm active:scale-95 transition-all" }, "- 12"), " ", !isOpenZone && /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(-6), className: "w-full h-11 bg-white hover:bg-rose-50 text-rose-600 border border-[var(--border-soft)] rounded-xl font-bold text-sm shadow-sm active:scale-95 transition-all" }, "- 6"), " "), " ", /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(-1), className: "w-full h-14 bg-rose-500 hover:bg-rose-600 text-white rounded-2xl font-extrabold text-2xl active:scale-95 shadow-lg shadow-rose-500/30 transition-all" }, "\u22121"), " "), " ", /* @__PURE__ */ React.createElement("div", { className: "flex flex-col gap-2 items-start" }, " ", isCaseZone && /* @__PURE__ */ React.createElement("button", { onClick: () => handleCaseDelta(1), className: "w-full h-11 bg-white hover:bg-emerald-50 text-emerald-600 border border-[var(--border-soft)] rounded-xl font-bold text-sm shadow-sm active:scale-95 transition-all" }, "+ Case"), " ", isSmallGroup ? (isCaseZone ? /* @__PURE__ */ React.createElement(React.Fragment, null, " ", /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(12), className: "w-full h-11 bg-white hover:bg-emerald-50 text-emerald-600 border border-[var(--border-soft)] rounded-xl font-bold text-sm shadow-sm active:scale-95 transition-all" }, "+ 12"), " ") : /* @__PURE__ */ React.createElement(React.Fragment, null, " ", /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(12), className: "w-full h-11 bg-white hover:bg-emerald-50 text-emerald-600 border border-[var(--border-soft)] rounded-xl font-bold text-sm shadow-sm active:scale-95 transition-all" }, "+ 12"), " ", /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(6), className: "w-full h-11 bg-white hover:bg-emerald-50 text-emerald-600 border border-[var(--border-soft)] rounded-xl font-bold text-sm shadow-sm active:scale-95 transition-all" }, "+ 6"), " ", /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(3), className: "w-full h-11 bg-white hover:bg-emerald-50 text-emerald-600 border border-[var(--border-soft)] rounded-xl font-bold text-sm shadow-sm active:scale-95 transition-all" }, "+ 3"), " ")) : /* @__PURE__ */ React.createElement(React.Fragment, null, " ", !isOpenZone && /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(24), className: "w-full h-11 bg-white hover:bg-emerald-50 text-emerald-600 border border-[var(--border-soft)] rounded-xl font-bold text-sm shadow-sm active:scale-95 transition-all" }, "+ 24"), " ", !isOpenZone && /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(12), className: "w-full h-11 bg-white hover:bg-emerald-50 text-emerald-600 border border-[var(--border-soft)] rounded-xl font-bold text-sm shadow-sm active:scale-95 transition-all" }, "+ 12"), " ", !isOpenZone && /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(6), className: "w-full h-11 bg-white hover:bg-emerald-50 text-emerald-600 border border-[var(--border-soft)] rounded-xl font-bold text-sm shadow-sm active:scale-95 transition-all" }, "+ 6"), " "), " ", /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(1), className: "w-full h-14 bg-emerald-500 hover:bg-emerald-600 text-white rounded-2xl font-extrabold text-2xl active:scale-95 shadow-lg shadow-emerald-500/30 transition-all" }, "+1"), " "), " "), " ", isOpenZone && /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-2 gap-3 w-full px-6 max-w-sm relative z-10" }, " ", /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(-0.1), className: "bg-white hover:bg-rose-50 text-rose-500 h-11 rounded-xl border border-[var(--border-soft)] font-bold text-sm shadow-sm active:scale-95 transition-all" }, "- 0.1"), " ", /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(0.1), className: "bg-white hover:bg-emerald-50 text-emerald-500 h-11 rounded-xl border border-[var(--border-soft)] font-bold text-sm shadow-sm active:scale-95 transition-all" }, "+ 0.1"), " "), " "), " "), " ", /* @__PURE__ */ React.createElement("button", { onClick: commitAndContinue, className: "m-4 bg-gradient-to-r from-[var(--c-beers-1)] to-[var(--c-beers-2)] hover:opacity-95 text-white font-extrabold text-lg h-14 rounded-2xl shadow-lg shadow-blue-500/30 active:scale-[0.98] transition-all flex items-center justify-center gap-2" }, "Done"), " "), " ");
+  return /* @__PURE__ */ React.createElement("div", { className: "fixed inset-0 z-50 flex flex-col items-center justify-center p-2 animate-in" }, " ", /* @__PURE__ */ React.createElement("div", { className: "w-full max-w-md flex flex-col h-[95vh] rounded-3xl bg-white relative shadow-2xl overflow-hidden" }, " ", /* @__PURE__ */ React.createElement("div", { className: "p-4 border-b border-[var(--border-soft)] flex justify-between items-center bg-white" }, " ", /* @__PURE__ */ React.createElement("div", { className: "overflow-hidden" }, " ", /* @__PURE__ */ React.createElement("h2", { className: "text-xl font-extrabold text-[var(--text-main)] leading-none truncate" }, item.name), " ", /* @__PURE__ */ React.createElement("div", { className: "text-xs text-[var(--text-soft)] font-semibold mt-1" }, initialLocation, " ", subZoneLabel ? `\xB7 ${subZoneLabel}` : ""), " "), " ", /* @__PURE__ */ React.createElement("button", { onClick: closeSafely, className: "bg-[#F1F4F9] hover:bg-[#E7EBF2] text-[var(--text-main)] h-10 w-10 flex items-center justify-center font-bold text-lg rounded-xl transition-colors" }, "\u2715"), " "), " ", /* @__PURE__ */ React.createElement("div", { className: "flex-1 flex flex-col items-center overflow-y-auto relative bg-[var(--bg-body)] py-4" }, " ", /* @__PURE__ */ React.createElement("div", { className: `text-[7rem] font-extrabold leading-none mb-2 select-none ${diffColor}` }, diffSign, sessionDiff), " ", /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-3 mb-8 w-full px-6" }, " ", /* @__PURE__ */ React.createElement("div", { className: "flex-1 rounded-2xl bg-white shadow-sm border border-[var(--border-soft)] p-3 flex flex-col items-center justify-center" }, " ", /* @__PURE__ */ React.createElement("span", { className: "text-[10px] uppercase font-bold text-[var(--text-soft)] tracking-widest mb-1" }, "Current"), " ", /* @__PURE__ */ React.createElement("span", { className: "text-[var(--text-main)] text-4xl font-extrabold" }, value), " ", scaleAddedValue > 0 && isOpenZone && /* @__PURE__ */ React.createElement("div", { className: "text-xs text-[var(--c-beers-2)] font-bold mt-1" }, " Base: ", startVal, " + ", scaleAddedValue, " "), " "), " ", /* @__PURE__ */ React.createElement("div", { className: "flex-1 rounded-2xl bg-white/60 border border-[var(--border-soft)] p-3 flex flex-col items-center justify-center" }, " ", /* @__PURE__ */ React.createElement("span", { className: "text-[10px] uppercase font-bold text-[var(--text-soft)] tracking-widest mb-1" }, "Previous"), " ", /* @__PURE__ */ React.createElement("span", { className: "text-[var(--text-soft)] text-4xl font-extrabold" }, historyVal), " "), " "), " ", needToBuy > 0 && /* @__PURE__ */ React.createElement("div", { className: "mb-6 mx-6 w-full max-w-sm bg-orange-50 border border-orange-200 rounded-2xl p-3 flex items-center justify-between" }, " ", /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("div", { className: "text-[10px] uppercase font-bold text-orange-500 tracking-widest" }, "Need to buy"), /* @__PURE__ */ React.createElement("div", { className: "text-xs text-orange-700/70 font-medium" }, "Par level: ", parTarget)), " ", /* @__PURE__ */ React.createElement("div", { className: "text-2xl font-extrabold text-orange-600" }, needToBuy), " "), " ", isMultiCount ? /* @__PURE__ */ React.createElement("div", { className: "w-full px-6 max-w-sm" }, " ", /* @__PURE__ */ React.createElement("div", { className: "text-center text-xs text-[var(--text-soft)] font-bold mb-3 uppercase tracking-widest" }, "Count by Compartment"), " ", /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-2 gap-3 mt-2" }, slots.map((sVal, idx) => /* @__PURE__ */ React.createElement("div", { key: idx, className: "relative" }, /* @__PURE__ */ React.createElement("div", { className: "absolute top-2 left-3 text-[10px] text-[var(--text-soft)] font-bold z-10" }, "S", idx + 1), /* @__PURE__ */ React.createElement("input", { type: "number", className: "w-full bg-white border border-[var(--border-soft)] rounded-2xl px-2 py-4 pt-6 text-[var(--text-main)] font-extrabold text-3xl text-center focus:ring-2 focus:ring-[var(--c-beers-1)] outline-none shadow-sm", value: sVal || "", placeholder: "0", onChange: (e) => handleSlotChange(idx, e.target.value) })))), " ") : /* @__PURE__ */ React.createElement(React.Fragment, null, " ", isOpenZone && /* @__PURE__ */ React.createElement("div", { className: "w-full px-6 max-w-sm mb-6" }, " ", !item.weight_full || !item.weight_empty ? /* @__PURE__ */ React.createElement("button", { onClick: () => onOpenCalibration(item), className: "w-full py-4 bg-amber-50 border border-amber-300 text-amber-700 font-bold text-base rounded-2xl flex items-center justify-center gap-2 hover:bg-amber-100 transition-colors" }, /* @__PURE__ */ React.createElement(Icons.Wrench, { size: 18 }), " Calibrate Scale") : /* @__PURE__ */ React.createElement("div", { className: "flex flex-col gap-2" }, " ", /* @__PURE__ */ React.createElement("div", { className: "flex justify-between items-end px-1" }, " ", /* @__PURE__ */ React.createElement("span", { className: "text-xs text-[var(--text-soft)] font-bold uppercase tracking-widest" }, "Digital Scale"), " ", /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2" }, /* @__PURE__ */ React.createElement("button", { onClick: () => { setManualGrams(""); setScaleAddedValue(0); setScaleBelowEmpty(false); playSound("sub"); }, className: "text-xs font-bold px-3 py-1 rounded-full transition-colors bg-[#F1F4F9] text-[var(--text-soft)] hover:bg-[#E7EBF2]" }, "Clear g"), /* @__PURE__ */ React.createElement("button", { onClick: () => onOpenCalibration(item), className: "text-xs font-bold px-3 py-1 rounded-full transition-colors bg-[#F1F4F9] text-[var(--text-soft)] hover:bg-[#E7EBF2]" }, "Recalibrate"), /* @__PURE__ */ React.createElement("button", { onClick: onConnectScale, disabled: isScaleConnected, className: `text-xs font-bold px-3 py-1 rounded-full transition-colors ${isScaleConnected ? "bg-emerald-100 text-emerald-700" : "bg-[#F1F4F9] text-[var(--text-soft)] hover:bg-[#E7EBF2]"}` }, isScaleConnected ? "Connected" : "Connect BT")), " "), " ", /* @__PURE__ */ React.createElement("div", { className: "flex gap-2" }, " ", /* @__PURE__ */ React.createElement("div", { className: "relative w-full" }, " ", /* @__PURE__ */ React.createElement("input", { type: "number", placeholder: "0", className: `w-full bg-white rounded-2xl px-2 py-3 text-[var(--text-main)] font-extrabold text-center text-3xl outline-none placeholder-[#C3CAD8] border shadow-sm ${isScaleConnected ? "border-[var(--c-beers-1)] ring-2 ring-[var(--c-beers-1)]/30" : "border-[var(--border-soft)]"}`, value: manualGrams, onChange: (e) => handleManualInput(e.target.value) }), " ", /* @__PURE__ */ React.createElement("div", { className: "absolute right-4 top-5 text-[var(--text-soft)] font-bold text-sm" }, "g"), " "), " ", value > 0 && scaleAddedValue > 0 && /* @__PURE__ */ React.createElement("button", { onClick: handleAddScaleToTotal, className: "bg-[var(--c-beers-1)]/15 hover:bg-[var(--c-beers-1)]/25 text-[var(--c-beers-2)] rounded-2xl px-4 flex flex-col items-center justify-center min-w-[80px] active:scale-95 transition-all" }, " ", /* @__PURE__ */ React.createElement("span", { className: "text-[10px] font-bold uppercase" }, "Add"), " ", /* @__PURE__ */ React.createElement("span", { className: "text-xl font-extrabold" }, "+", scaleAddedValue), " "), " "), " "), " "), " ", isOpenZone && isScaleConnected && scaleRaw && /* @__PURE__ */ React.createElement("div", { className: "mx-6 w-full max-w-sm px-1 font-mono text-[var(--text-soft)]", style: { fontSize: 11, marginTop: -16, marginBottom: 12, wordBreak: "break-all" } }, "BT: ", scaleRaw), " ", /* @__PURE__ */ scaleBelowEmpty && /* @__PURE__ */ React.createElement("div", { className: "mb-4 mx-6 w-full max-w-sm bg-rose-50 border border-rose-200 rounded-2xl p-3 flex items-center gap-2" }, /* @__PURE__ */ React.createElement("span", { className: "text-lg flex-shrink-0" }, "\u26A0\uFE0F"), /* @__PURE__ */ React.createElement("span", { className: "text-xs text-rose-700 font-semibold" }, "Reading is below the empty bottle weight. Recalibrate this item in Bottle Specs.")), " ", isCaseZone && /* @__PURE__ */ React.createElement("div", { className: "mb-3 mx-6 w-full max-w-sm bg-blue-50 border border-[var(--c-beers-1)]/30 rounded-2xl p-3 flex items-center justify-between" }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2" }, /* @__PURE__ */ React.createElement("span", { className: "text-lg" }, "\u{1F4E6}"), /* @__PURE__ */ React.createElement("span", { className: "text-xs text-[var(--c-beers-2)] font-bold uppercase tracking-widest" }, "Cases counted")), /* @__PURE__ */ React.createElement("span", { className: "text-2xl font-extrabold text-[var(--c-beers-2)]" }, caseCount)), " ", React.createElement("div", { className: "grid grid-cols-2 gap-3 w-full px-6 max-w-sm mb-4" }, " ", /* @__PURE__ */ React.createElement("div", { className: "flex flex-col gap-2 items-end" }, " ", isCaseZone && /* @__PURE__ */ React.createElement("button", { onClick: () => handleCaseDelta(-1), className: "w-full h-11 bg-white hover:bg-rose-50 text-rose-600 border border-[var(--border-soft)] rounded-xl font-bold text-sm shadow-sm active:scale-95 transition-all" }, "- Case"), " ", isSmallGroup ? (isCaseZone ? /* @__PURE__ */ React.createElement(React.Fragment, null, " ", /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(-12), className: "w-full h-11 bg-white hover:bg-rose-50 text-rose-600 border border-[var(--border-soft)] rounded-xl font-bold text-sm shadow-sm active:scale-95 transition-all" }, "- 12"), " ") : /* @__PURE__ */ React.createElement(React.Fragment, null, " ", /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(-12), className: "w-full h-11 bg-white hover:bg-rose-50 text-rose-600 border border-[var(--border-soft)] rounded-xl font-bold text-sm shadow-sm active:scale-95 transition-all" }, "- 12"), " ", /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(-6), className: "w-full h-11 bg-white hover:bg-rose-50 text-rose-600 border border-[var(--border-soft)] rounded-xl font-bold text-sm shadow-sm active:scale-95 transition-all" }, "- 6"), " ", /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(-3), className: "w-full h-11 bg-white hover:bg-rose-50 text-rose-600 border border-[var(--border-soft)] rounded-xl font-bold text-sm shadow-sm active:scale-95 transition-all" }, "- 3"), " ")) : /* @__PURE__ */ React.createElement(React.Fragment, null, " ", !isOpenZone && /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(-24), className: "w-full h-11 bg-white hover:bg-rose-50 text-rose-600 border border-[var(--border-soft)] rounded-xl font-bold text-sm shadow-sm active:scale-95 transition-all" }, "- 24"), " ", !isOpenZone && /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(-12), className: "w-full h-11 bg-white hover:bg-rose-50 text-rose-600 border border-[var(--border-soft)] rounded-xl font-bold text-sm shadow-sm active:scale-95 transition-all" }, "- 12"), " ", !isOpenZone && /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(-6), className: "w-full h-11 bg-white hover:bg-rose-50 text-rose-600 border border-[var(--border-soft)] rounded-xl font-bold text-sm shadow-sm active:scale-95 transition-all" }, "- 6"), " "), " ", /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(-1), className: "w-full h-14 bg-rose-500 hover:bg-rose-600 text-white rounded-2xl font-extrabold text-2xl active:scale-95 shadow-lg shadow-rose-500/30 transition-all" }, "\u22121"), " "), " ", /* @__PURE__ */ React.createElement("div", { className: "flex flex-col gap-2 items-start" }, " ", isCaseZone && /* @__PURE__ */ React.createElement("button", { onClick: () => handleCaseDelta(1), className: "w-full h-11 bg-white hover:bg-emerald-50 text-emerald-600 border border-[var(--border-soft)] rounded-xl font-bold text-sm shadow-sm active:scale-95 transition-all" }, "+ Case"), " ", isSmallGroup ? (isCaseZone ? /* @__PURE__ */ React.createElement(React.Fragment, null, " ", /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(12), className: "w-full h-11 bg-white hover:bg-emerald-50 text-emerald-600 border border-[var(--border-soft)] rounded-xl font-bold text-sm shadow-sm active:scale-95 transition-all" }, "+ 12"), " ") : /* @__PURE__ */ React.createElement(React.Fragment, null, " ", /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(12), className: "w-full h-11 bg-white hover:bg-emerald-50 text-emerald-600 border border-[var(--border-soft)] rounded-xl font-bold text-sm shadow-sm active:scale-95 transition-all" }, "+ 12"), " ", /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(6), className: "w-full h-11 bg-white hover:bg-emerald-50 text-emerald-600 border border-[var(--border-soft)] rounded-xl font-bold text-sm shadow-sm active:scale-95 transition-all" }, "+ 6"), " ", /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(3), className: "w-full h-11 bg-white hover:bg-emerald-50 text-emerald-600 border border-[var(--border-soft)] rounded-xl font-bold text-sm shadow-sm active:scale-95 transition-all" }, "+ 3"), " ")) : /* @__PURE__ */ React.createElement(React.Fragment, null, " ", !isOpenZone && /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(24), className: "w-full h-11 bg-white hover:bg-emerald-50 text-emerald-600 border border-[var(--border-soft)] rounded-xl font-bold text-sm shadow-sm active:scale-95 transition-all" }, "+ 24"), " ", !isOpenZone && /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(12), className: "w-full h-11 bg-white hover:bg-emerald-50 text-emerald-600 border border-[var(--border-soft)] rounded-xl font-bold text-sm shadow-sm active:scale-95 transition-all" }, "+ 12"), " ", !isOpenZone && /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(6), className: "w-full h-11 bg-white hover:bg-emerald-50 text-emerald-600 border border-[var(--border-soft)] rounded-xl font-bold text-sm shadow-sm active:scale-95 transition-all" }, "+ 6"), " "), " ", /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(1), className: "w-full h-14 bg-emerald-500 hover:bg-emerald-600 text-white rounded-2xl font-extrabold text-2xl active:scale-95 shadow-lg shadow-emerald-500/30 transition-all" }, "+1"), " "), " "), " ", isOpenZone && /* @__PURE__ */ React.createElement("div", { className: "grid grid-cols-2 gap-3 w-full px-6 max-w-sm relative z-10" }, " ", /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(-0.1), className: "bg-white hover:bg-rose-50 text-rose-500 h-11 rounded-xl border border-[var(--border-soft)] font-bold text-sm shadow-sm active:scale-95 transition-all" }, "- 0.1"), " ", /* @__PURE__ */ React.createElement("button", { onClick: () => handleDelta(0.1), className: "bg-white hover:bg-emerald-50 text-emerald-500 h-11 rounded-xl border border-[var(--border-soft)] font-bold text-sm shadow-sm active:scale-95 transition-all" }, "+ 0.1"), " "), " "), " "), " ", /* @__PURE__ */ React.createElement("button", { onClick: commitAndContinue, className: "m-4 bg-gradient-to-r from-[var(--c-beers-1)] to-[var(--c-beers-2)] hover:opacity-95 text-white font-extrabold text-lg h-14 rounded-2xl shadow-lg shadow-blue-500/30 active:scale-[0.98] transition-all flex items-center justify-center gap-2" }, "Done"), " "), " ");
 };
+// ===== HISTORIAL, COPIAS DE SEGURIDAD Y FALTANTES =====
+const ADMIN_CODE = "Enzo2022";
+const fbPath = () => typeof __app_id !== "undefined" ? `artifacts/${__app_id}/public/data/inventory` : "inventory";
+const LOC_NAMES = { bar1: "Bar 1", bar2: "Bar 2", bodega: "Storage", barroluco: "Barroluco", purchases: "Purchases" };
+const ZONE_PARENT = {};
+Object.keys(ZONES_CONFIG).forEach((lk) => ZONES_CONFIG[lk].forEach((z) => { ZONE_PARENT[z.id] = lk; }));
+const COUNT_FIELDS = new Set(Object.keys(ZONE_PARENT).concat(Object.keys(LOC_NAMES)));
+const fieldName = (f) => {
+  if (LOC_NAMES[f]) return LOC_NAMES[f];
+  const lk = ZONE_PARENT[f];
+  const z = lk ? ZONES_CONFIG[lk].find((x) => x.id === f) : null;
+  return lk && z ? LOC_NAMES[lk] + " \xB7 " + z.label : f;
+};
+const getDeviceName = () => {
+  try {
+    let n = localStorage.getItem("scanner_device_name");
+    if (!n) { n = "Tel-" + Math.random().toString(36).slice(2, 6).toUpperCase(); localStorage.setItem("scanner_device_name", n); }
+    return n;
+  } catch (e) { return "Tel"; }
+};
+const logChange = (entry) => {
+  if (!window.fb || !window.fb.addDoc) return;
+  try {
+    const db = window.fb.getFirestore();
+    window.fb.addDoc(window.fb.collection(db, fbPath() + "_log"), __spreadValues({ t: Date.now(), device: getDeviceName() }, entry)).catch((e) => console.warn("log", e));
+  } catch (e) { console.warn(e); }
+};
+const makeBackup = async (items, reason) => {
+  const db = window.fb.getFirestore();
+  const id = "backup_" + new Date().toISOString().replace(/[:.]/g, "-");
+  await window.fb.setDoc(window.fb.doc(db, fbPath(), id), { items, created: Date.now(), reason, device: getDeviceName() });
+  return id;
+};
+const fmtWhen = (t) => {
+  try { return new Date(t).toLocaleString("es", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }); } catch (e) { return String(t); }
+};
+const ModalShell = ({ title, onClose, children, color }) => /* @__PURE__ */ React.createElement("div", { className: "fixed inset-0 z-[85] flex flex-col bg-white animate-in overflow-hidden" },
+  React.createElement("div", { className: (color || "bg-premium") + " p-5 flex justify-between items-center" },
+    React.createElement("h2", { className: "text-xl font-extrabold text-white" }, title),
+    React.createElement("button", { onClick: onClose, className: "px-5 py-2 bg-white/20 hover:bg-white/30 text-white rounded-xl font-bold text-sm transition-colors" }, "Close")),
+  React.createElement("div", { className: "flex-1 overflow-y-auto p-4 bg-[var(--bg-body)]" }, children));
+const HistoryModal = ({ onClose }) => {
+  const h = React.createElement;
+  const [rows, setRows] = useState(null);
+  const [err, setErr] = useState("");
+  const [filter, setFilter] = useState("");
+  const [devName, setDevName] = useState(getDeviceName());
+  useEffect(() => {
+    (async () => {
+      try {
+        const db = window.fb.getFirestore();
+        const q = window.fb.query(window.fb.collection(db, fbPath() + "_log"), window.fb.orderBy("t", "desc"), window.fb.limit(200));
+        const snap = await window.fb.getDocs(q);
+        const out = [];
+        snap.forEach((d) => out.push(__spreadValues({ id: d.id }, d.data())));
+        setRows(out);
+      } catch (e) { console.warn(e); setErr("No se pudo cargar el historial: " + (e && e.message || e)); setRows([]); }
+    })();
+  }, []);
+  const saveName = (v) => { setDevName(v); try { localStorage.setItem("scanner_device_name", v.trim() || getDeviceName()); } catch (e) { } };
+  const shown = (rows || []).filter((r) => !filter || (r.item || "").toLowerCase().includes(filter.toLowerCase()) || (r.device || "").toLowerCase().includes(filter.toLowerCase()));
+  return h(ModalShell, { title: "Historial", onClose, color: "bg-wines" },
+    h("div", { className: "bg-white rounded-2xl border border-[var(--border-soft)] p-4 mb-3" },
+      h("div", { className: "text-xs font-bold text-[var(--text-soft)] uppercase tracking-wider mb-1.5" }, "Nombre de este tel\xE9fono"),
+      h("input", { type: "text", value: devName, onChange: (e) => saveName(e.target.value), className: "w-full search-industrial px-4 py-2 text-base", placeholder: "Ej: Adri, Bar 2..." }),
+      h("div", { className: "text-xs text-[var(--text-soft)] mt-1.5" }, "Aparece en cada cambio que hagas desde este tel\xE9fono.")),
+    h("input", { type: "text", value: filter, onChange: (e) => setFilter(e.target.value), className: "w-full search-industrial p-3 text-base mb-3", placeholder: "Buscar producto o tel\xE9fono..." }),
+    err && h("div", { className: "bg-rose-50 border border-rose-200 rounded-xl p-3 text-sm text-rose-700 font-semibold mb-3" }, err),
+    rows === null ? h("div", { className: "text-center text-[var(--text-soft)] mt-10 font-bold" }, "Cargando\u2026") : shown.length === 0 ? h("div", { className: "text-center text-[var(--text-soft)] mt-10 font-bold" }, "Todav\xEDa no hay cambios registrados") :
+      h("div", { className: "space-y-2" }, shown.map((r) => {
+        const special = r.type === "reset" || r.type === "restore";
+        return h("div", { key: r.id, className: "bg-white rounded-xl border border-[var(--border-soft)] p-3", style: special ? { borderColor: "#FB7185" } : null },
+          h("div", { className: "flex justify-between items-start gap-2" },
+            h("div", { className: "font-bold text-[var(--text-main)] text-sm" }, r.type === "reset" ? "\u26A0 Reset de todos los conteos" : r.type === "restore" ? "\u21BA Copia restaurada" : r.item || "?"),
+            h("div", { className: "text-xs text-[var(--text-soft)] font-semibold flex-shrink-0" }, fmtWhen(r.t))),
+          r.changes && h("div", { className: "mt-1 space-y-1" }, Object.keys(r.changes).map((f) => h("div", { key: f, className: "text-xs text-[var(--text-soft)] flex justify-between gap-2" },
+            h("span", null, fieldName(f)),
+            h("span", { className: "font-mono font-bold text-[var(--text-main)]" }, r.changes[f][0], " \u2192 ", r.changes[f][1])))),
+          r.type === "restore" && r.backup && h("div", { className: "text-xs text-[var(--text-soft)] mt-1" }, "Copia: ", r.backup.replace("backup_", "")),
+          h("div", { className: "text-[10px] text-[var(--text-soft)] mt-1 font-mono" }, r.device || ""));
+      })));
+};
+const BackupsModal = ({ onClose, onRestore }) => {
+  const h = React.createElement;
+  const [list, setList] = useState(null);
+  const [err, setErr] = useState("");
+  useEffect(() => {
+    (async () => {
+      try {
+        const db = window.fb.getFirestore();
+        const snap = await window.fb.getDocs(window.fb.collection(db, fbPath()));
+        const out = [];
+        snap.forEach((d) => {
+          if (!d.id.startsWith("backup_")) return;
+          const v = d.data();
+          const items = Array.isArray(v.items) ? v.items : [];
+          const n = items.reduce((a, c) => a + (c.items ? c.items.length : 0), 0);
+          out.push({ id: d.id, created: v.created || 0, reason: v.reason || "", device: v.device || "", items, n });
+        });
+        out.sort((a, b) => b.created - a.created);
+        setList(out.slice(0, 20));
+      } catch (e) { console.warn(e); setErr("No se pudieron cargar las copias: " + (e && e.message || e)); setList([]); }
+    })();
+  }, []);
+  return h(ModalShell, { title: "Copias de seguridad", onClose, color: "bg-wells" },
+    h("div", { className: "text-sm text-[var(--text-soft)] mb-3" }, "Se guarda una copia autom\xE1tica antes de cada Reset All y antes de restaurar. Restaurar reemplaza los conteos actuales por los de la copia."),
+    err && h("div", { className: "bg-rose-50 border border-rose-200 rounded-xl p-3 text-sm text-rose-700 font-semibold mb-3" }, err),
+    list === null ? h("div", { className: "text-center text-[var(--text-soft)] mt-10 font-bold" }, "Cargando\u2026") : list.length === 0 ? h("div", { className: "text-center text-[var(--text-soft)] mt-10 font-bold" }, "Todav\xEDa no hay copias") :
+      h("div", { className: "space-y-2" }, list.map((b) => h("div", { key: b.id, className: "bg-white rounded-xl border border-[var(--border-soft)] p-3 flex justify-between items-center gap-3" },
+        h("div", { className: "min-w-0" },
+          h("div", { className: "font-bold text-[var(--text-main)] text-sm" }, fmtWhen(b.created)),
+          h("div", { className: "text-xs text-[var(--text-soft)]" }, (b.reason === "reset" ? "Antes de Reset All" : b.reason) + " \xB7 " + b.n + " productos \xB7 " + b.device)),
+        h("button", { onClick: () => onRestore(b), className: "bg-[#F1F4F9] hover:bg-[#E7EBF2] text-[var(--text-main)] px-4 py-2 rounded-xl font-bold text-sm flex-shrink-0" }, "Restaurar")))));
+};
+
 function App() {
   var _a;
-  const [auth, setAuth] = useState(false);
+  const [auth, setAuth] = useState(() => {
+    try { const t = parseInt(localStorage.getItem("scanner_auth_until") || "0", 10); return t > Date.now(); } catch (e) { return false; }
+  });
   const [data, setData] = useState([]);
   const [loc, setLoc] = useState("bar1");
   const [subZone, setSubZone] = useState(null);
@@ -855,6 +1000,9 @@ function App() {
   const [showPurchases, setShowPurchases] = useState(false);
   const [showBestSellers, setShowBestSellers] = useState(false);
   const [showShoppingList, setShowShoppingList] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
+  const [showBackups, setShowBackups] = useState(false);
+  const [showPending, setShowPending] = useState(false);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("Connecting...");
   const [pendingBarcode, setPendingBarcode] = useState(null);
@@ -865,6 +1013,7 @@ function App() {
     if (editItem) setScaleWeight("");
   }, [editItem]);
   const [isScaleConnected, setIsScaleConnected] = useState(false);
+  const [scaleRaw, setScaleRaw] = useState("");
   const [expandedCats, setExpandedCats] = useState({});
   const toggleCategory = (catName) => {
     setExpandedCats((prev) => __spreadProps(__spreadValues({}, prev), { [catName]: !prev[catName] }));
@@ -904,6 +1053,9 @@ function App() {
             setStatus("ONLINE");
             const path = typeof __app_id !== "undefined" ? `artifacts/${__app_id}/public/data/inventory` : "inventory";
             const masterRef = window.fb.doc(db, path, "master");
+            window.fb.onSnapshot(window.fb.doc(db, path, "pars"), (ps) => {
+              if (ps.exists() && applyParsDoc(ps.data())) setData((prev) => prev.slice());
+            }, (e) => console.warn("pars", e));
             window.fb.onSnapshot(masterRef, (s) => {
               if (s.exists()) setData(s.data().items);
               setStatus("ONLINE");
@@ -944,7 +1096,10 @@ function App() {
       playSound("connect");
       characteristic.addEventListener("characteristicvaluechanged", (event) => {
         const value = event.target.value;
-        if (value.byteLength < 12) return;
+        const bytes = [];
+        for (let i = 0; i < value.byteLength; i++) bytes.push(value.getUint8(i).toString(16).padStart(2, "0"));
+        setScaleRaw(bytes.join(" ") + " (" + value.byteLength + ")");
+        if (value.byteLength < 13) return;
         const weightRaw = value.getUint16(11, true);
         const finalWeight = (weightRaw / 10).toFixed(1);
         setScaleWeight(finalWeight);
@@ -961,6 +1116,22 @@ function App() {
   };
   const handleUpdate = (id, fieldOrObj, val) => {
     const timestamp = Date.now();
+    try {
+      const oldItem = data.flatMap((c) => c.items).find((i) => i.id === id);
+      const patchObj = typeof fieldOrObj === "object" ? fieldOrObj : { [fieldOrObj]: val };
+      if (oldItem) {
+        const keys = Object.keys(patchObj).filter((k) => COUNT_FIELDS.has(k));
+        const hasSub = (lk) => keys.some((k) => ZONE_PARENT[k] === lk);
+        const changes = {};
+        keys.forEach((k) => {
+          if (LOC_NAMES[k] && hasSub(k)) return;
+          const a = Math.round((parseFloat(oldItem[k]) || 0) * 100) / 100;
+          const b = Math.round((parseFloat(patchObj[k]) || 0) * 100) / 100;
+          if (a !== b) changes[k] = [a, b];
+        });
+        if (Object.keys(changes).length) logChange({ type: "count", itemId: id, item: oldItem.name, changes });
+      }
+    } catch (e) { console.warn(e); }
     const newData = data.map((cat) => __spreadProps(__spreadValues({}, cat), { items: cat.items.map((i) => {
       if (i.id === id) {
         if (typeof fieldOrObj === "object") return __spreadProps(__spreadValues(__spreadValues({}, i), fieldOrObj), { last_updated: timestamp });
@@ -1055,19 +1226,29 @@ function App() {
     playSound("success");
     alert("Bar 2 updated: " + local.count + " products copied from the last count.");
   };
-  const handleLocalReset = () => {
+  const handleLocalReset = async () => {
+    const code = prompt("Clave de administrador para resetear todos los conteos:");
+    if (code === null) return;
+    if (code !== ADMIN_CODE) { playSound("error"); alert("Clave incorrecta. No se borr\xF3 nada."); return; }
     if (!confirm("\u26A0 RESET DATA?\n\nZero out all counts?")) return;
+    try { await makeBackup(data, "reset"); } catch (e) {
+      console.warn(e);
+      if (!confirm("No se pudo guardar la copia de seguridad (" + (e && e.message || e) + ").\n\n\xBFResetear igual?")) return;
+    }
+    logChange({ type: "reset" });
     const resetData = data.map((cat) => __spreadProps(__spreadValues({}, cat), { items: cat.items.map((i) => {
       const resetItem = __spreadValues({}, i);
       Object.values(ZONES_CONFIG).forEach((zoneArr) => {
         zoneArr.forEach((z) => {
           resetItem[`last_${z.id}`] = parseFloat(i[z.id]) || 0;
           resetItem[z.id] = 0;
+          resetItem[`counted_${z.id}`] = 0;
         });
       });
       ["bar1", "bar2", "bodega", "barroluco", "purchases"].forEach((k) => {
         resetItem[`last_${k}`] = parseFloat(i[k]) || 0;
         resetItem[k] = 0;
+        resetItem[`counted_${k}`] = 0;
       });
       return resetItem;
     }) }));
@@ -1084,6 +1265,34 @@ function App() {
     playSound("sub");
     setShowMenu(false);
   };
+  const handleRestore = async (b) => {
+    const code = prompt("Clave de administrador para restaurar la copia del " + fmtWhen(b.created) + ":");
+    if (code === null) return;
+    if (code !== ADMIN_CODE) { playSound("error"); alert("Clave incorrecta. No se cambi\xF3 nada."); return; }
+    if (!confirm("\xBFRestaurar esta copia?\n\nLos conteos actuales se reemplazan por los de la copia (antes se guarda una copia de lo actual).")) return;
+    try {
+      await makeBackup(data, "antes de restaurar");
+      const db = window.fb.getFirestore();
+      await window.fb.setDoc(window.fb.doc(db, fbPath(), "master"), { items: b.items });
+      setData(b.items);
+      logChange({ type: "restore", backup: b.id });
+      playSound("success");
+      setShowBackups(false);
+      alert("Copia restaurada.");
+    } catch (e) { console.warn(e); playSound("error"); alert("No se pudo restaurar: " + (e && e.message || e)); }
+  };
+  const pendingField = ZONES_CONFIG[loc] ? subZone : loc === "purchases" ? null : loc;
+  const pendingInfo = useMemo(() => {
+    const out = [];
+    let expected = 0;
+    if (!pendingField) return { list: out, expected };
+    data.forEach((c) => c.items.forEach((i) => {
+      if ((parseFloat(i[`last_${pendingField}`]) || 0) <= 0) return;
+      expected++;
+      if (!i[`counted_${pendingField}`] && (parseFloat(i[pendingField]) || 0) === 0) out.push(__spreadProps(__spreadValues({}, i), { _category: c.category }));
+    }));
+    return { list: out, expected };
+  }, [data, pendingField]);
   const handleBackup = () => {
     const blob = new Blob([JSON.stringify(data)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
@@ -1097,7 +1306,7 @@ function App() {
   const handleScan = (txt) => {
     let found = null;
     for (const c of data) {
-      const m = c.items.find((i) => i.barcode && i.barcode.includes(txt) || i.barcode_case && i.barcode_case === txt);
+      const m = c.items.find((i) => i.barcode && String(i.barcode).split(",").map((c) => c.trim()).includes(String(txt).trim()) || i.barcode_case && i.barcode_case === txt);
       if (m) {
         found = { ...m, _category: c.category };
         break;
@@ -1152,7 +1361,7 @@ function App() {
     if (lower.includes("non")) return { card: "cat-card-nonalc", icon: "cat-icon-nonalc", emoji: "\u{1F964}" };
     return { card: "cat-card-nonalc", icon: "cat-icon-nonalc", emoji: "\u{1F4E6}" };
   };
-  if (!auth) return /* @__PURE__ */ React.createElement(LoginScreen, { onLogin: () => setAuth(true) });
+  if (!auth) return /* @__PURE__ */ React.createElement(LoginScreen, { onLogin: () => { try { localStorage.setItem("scanner_auth_until", String(Date.now() + 12 * 36e5)); } catch (e) { } setAuth(true); } });
   return /* @__PURE__ */ React.createElement("div", { className: "pb-40 relative min-h-screen" }, /* @__PURE__ */ React.createElement("div", { className: "sticky-header-industrial" }, /* @__PURE__ */ React.createElement("div", { className: "flex justify-between items-center p-4" }, /* @__PURE__ */ React.createElement("div", null, /* @__PURE__ */ React.createElement("h1", { className: "text-2xl text-[var(--text-main)] font-extrabold leading-none" }, "Scanner Pro"), /* @__PURE__ */ React.createElement("div", { className: "flex items-center gap-2 mt-2" }, /* @__PURE__ */ React.createElement("div", { className: `w-2 h-2 rounded-full ${isOnline ? "bg-emerald-500" : "bg-rose-400"}` }), /* @__PURE__ */ React.createElement("span", { className: "text-xs text-[var(--text-soft)] font-semibold tracking-wide" }, isOnline ? "Online" : "Offline"))), /* @__PURE__ */ React.createElement("div", { className: "flex gap-2" }, /* @__PURE__ */ React.createElement("button", { onClick: () => setShowCheck(true), className: "icon-btn-round text-[var(--text-main)]" }, /* @__PURE__ */ React.createElement(Icons.List, { className: "h-5 w-5" })), /* @__PURE__ */ React.createElement("button", { onClick: () => setShowMenu(!showMenu), className: "icon-btn-round text-[var(--text-main)]" }, /* @__PURE__ */ React.createElement(Icons.Settings, { className: "h-5 w-5" })))), /* @__PURE__ */ React.createElement("div", { className: "px-4 pt-3 pb-2" }, /* @__PURE__ */ React.createElement("button", { onClick: () => setShowLoc(true), className: "w-full modal-industrial p-4 group active:scale-[0.99] transition-transform relative shadow-sm" }, /* @__PURE__ */ React.createElement("div", { className: "zone-label mb-1 text-left" }, "Current Zone"), /* @__PURE__ */ React.createElement("div", { className: "flex justify-between items-center" }, /* @__PURE__ */ React.createElement("div", { className: "text-[var(--text-main)] font-extrabold text-2xl leading-none" }, ZONES_CONFIG[loc] ? ((_a = ZONES_CONFIG[loc].find((z) => z.id === subZone)) == null ? void 0 : _a.label) || "Select zone" : loc === "purchases" ? "Purchases" : loc === "barroluco" ? "Barroluco" : "Main Area"), /* @__PURE__ */ React.createElement(Icons.ChevronDown, { className: "text-[var(--text-soft)] w-6 h-6" }))), loc === "bar2" && /* @__PURE__ */ React.createElement("button", { onClick: handleBar2Closed, className: "w-full mt-2 modal-industrial flex items-center justify-center gap-2 font-extrabold text-[var(--c-beers-2)] active:scale-[0.99] transition-transform", style: { padding: "12px 16px", fontSize: 14, letterSpacing: 0.3 } }, "\u{1F512} Bar 2 Closed \xB7 Same as last count")), /* @__PURE__ */ React.createElement("div", { className: "px-4 pb-4" }, /* @__PURE__ */ React.createElement("div", { className: "relative" }, /* @__PURE__ */ React.createElement("input", { type: "text", placeholder: "Search product...", className: "w-full search-industrial py-3 px-4 pr-11 text-base font-medium placeholder-[#A7B0C0] focus:outline-none focus:ring-2 focus:ring-[var(--c-beers-1)] transition-all", value: search, onChange: (e) => setSearch(e.target.value) }), /* @__PURE__ */ React.createElement(Icons.Search, { className: "absolute right-4 top-3.5 text-[var(--c-beers-2)] w-5 h-5 pointer-events-none" })))), showMenu && /* @__PURE__ */ React.createElement(React.Fragment, null, /* @__PURE__ */ React.createElement("div", { className: "menu-backdrop", onClick: () => setShowMenu(false) }), /* @__PURE__ */ React.createElement("div", { className: "absolute top-24 right-4 bg-white border border-[var(--border-soft)] rounded-2xl p-2 z-50 flex flex-col gap-1 w-64 shadow-xl" }, /* @__PURE__ */ React.createElement("button", { onClick: () => {
     setShowPurchases(true);
     setShowMenu(false);
@@ -1168,7 +1377,13 @@ function App() {
   }, className: "flex items-center gap-3 p-3 rounded-xl hover:bg-[#F1F4F9] text-[var(--text-main)] font-semibold transition-colors" }, /* @__PURE__ */ React.createElement(Icons.ShoppingCart, { className: "text-orange-500", size: 18 }), " Shopping List"), /* @__PURE__ */ React.createElement("button", { onClick: () => {
     handleBackup();
     setShowMenu(false);
-  }, className: "flex items-center gap-3 p-3 rounded-xl hover:bg-[#F1F4F9] text-[var(--text-main)] font-semibold transition-colors" }, /* @__PURE__ */ React.createElement(Icons.Save, { className: "text-[var(--c-beers-2)]", size: 18 }), " Backup Data"), /* @__PURE__ */ React.createElement("div", { className: "h-px bg-[var(--border-soft)] my-1" }), /* @__PURE__ */ React.createElement("button", { onClick: handleLocalReset, className: "flex items-center gap-3 p-3 rounded-xl hover:bg-rose-50 text-rose-600 font-semibold transition-colors" }, /* @__PURE__ */ React.createElement(Icons.Refresh, { size: 18 }), " Reset All"))), /* @__PURE__ */ React.createElement("div", { className: "px-4 pt-4 cat-grid" }, filteredData.map((cat) => {
+  }, className: "flex items-center gap-3 p-3 rounded-xl hover:bg-[#F1F4F9] text-[var(--text-main)] font-semibold transition-colors" }, /* @__PURE__ */ React.createElement(Icons.Save, { className: "text-[var(--c-beers-2)]", size: 18 }), " Backup Data"), /* @__PURE__ */ React.createElement("button", { onClick: () => {
+    setShowHistory(true);
+    setShowMenu(false);
+  }, className: "flex items-center gap-3 p-3 rounded-xl hover:bg-[#F1F4F9] text-[var(--text-main)] font-semibold transition-colors" }, /* @__PURE__ */ React.createElement(Icons.List, { className: "text-[var(--c-wines-2)]", size: 18 }), " Historial"), /* @__PURE__ */ React.createElement("button", { onClick: () => {
+    setShowBackups(true);
+    setShowMenu(false);
+  }, className: "flex items-center gap-3 p-3 rounded-xl hover:bg-[#F1F4F9] text-[var(--text-main)] font-semibold transition-colors" }, /* @__PURE__ */ React.createElement(Icons.Reset, { className: "text-[var(--c-wells-2)]", size: 18 }), " Copias de seguridad"), /* @__PURE__ */ React.createElement("div", { className: "h-px bg-[var(--border-soft)] my-1" }), /* @__PURE__ */ React.createElement("button", { onClick: handleLocalReset, className: "flex items-center gap-3 p-3 rounded-xl hover:bg-rose-50 text-rose-600 font-semibold transition-colors" }, /* @__PURE__ */ React.createElement(Icons.Refresh, { size: 18 }), " Reset All"))), pendingField && !search && pendingInfo.expected > 0 && /* @__PURE__ */ React.createElement("div", { className: "px-4 pt-4" }, /* @__PURE__ */ React.createElement("div", { className: "modal-industrial p-4" }, /* @__PURE__ */ React.createElement("button", { onClick: () => setShowPending(!showPending), className: "w-full flex justify-between items-center" }, pendingInfo.list.length === 0 ? /* @__PURE__ */ React.createElement("span", { className: "font-bold text-emerald-600" }, "\u2713 Todo contado en ", fieldName(pendingField)) : /* @__PURE__ */ React.createElement("span", { className: "font-bold text-[var(--text-main)]" }, "Faltan por contar: ", /* @__PURE__ */ React.createElement("span", { style: { color: "#B8F23B" } }, pendingInfo.list.length), " de ", pendingInfo.expected), pendingInfo.list.length > 0 && /* @__PURE__ */ React.createElement("span", { className: `transition-transform ${showPending ? "rotate-180" : ""}` }, /* @__PURE__ */ React.createElement(Icons.ChevronDown, { className: "w-5 h-5 text-[var(--text-soft)]" }))), showPending && pendingInfo.list.length > 0 && /* @__PURE__ */ React.createElement("div", { className: "mt-3 flex flex-wrap gap-2" }, pendingInfo.list.map((it) => /* @__PURE__ */ React.createElement("button", { key: it.id, onClick: () => setEditItem(it), className: "bg-[#F1F4F9] hover:bg-[#E7EBF2] text-[var(--text-main)] rounded-lg px-3 py-1.5 text-sm font-semibold" }, it.name))))), /* @__PURE__ */ React.createElement("div", { className: "px-4 pt-4 cat-grid" }, filteredData.map((cat) => {
     const isExpanded = search.length > 0 || expandedCats[cat.category];
     const pastel = getCatPastel(cat.category);
     return /* @__PURE__ */ React.createElement("div", { key: cat.category, style: isExpanded ? { gridColumn: "1 / -1" } : void 0 }, /* @__PURE__ */ React.createElement("button", { onClick: () => toggleCategory(cat.category), className: `cat-card ${pastel.card} w-full` }, /* @__PURE__ */ React.createElement("div", { className: "flex items-center justify-between w-full" }, /* @__PURE__ */ React.createElement("div", { className: `cat-icon-circle ${pastel.icon}` }, /* @__PURE__ */ React.createElement("span", { style: { fontSize: "1.3rem" } }, pastel.emoji)), /* @__PURE__ */ React.createElement("span", { className: `transition-transform ${isExpanded ? "rotate-180" : ""}` }, /* @__PURE__ */ React.createElement(Icons.ChevronDown, { className: "w-4 h-4 text-[var(--text-soft)]" }))), /* @__PURE__ */ React.createElement("div", { className: "cat-card-name" }, cat.category.replace(" (Tequila/Whisky)", "").replace(" (House Liquor)", "")), cat.category.toLowerCase().includes("premium") && /* @__PURE__ */ React.createElement("div", { className: "cat-card-sub" }, "TEQUILA / WHISKY"), cat.category.toLowerCase().includes("wells") && /* @__PURE__ */ React.createElement("div", { className: "cat-card-sub" }, "HOUSE LIQUOR")), isExpanded && /* @__PURE__ */ React.createElement("div", { className: `rounded-2xl mt-1.5 p-2 space-y-1.5 ${pastel.card}` }, cat.items.map((item) => {
@@ -1179,14 +1394,14 @@ function App() {
   })), /* @__PURE__ */ React.createElement("button", { onClick: () => setScanning(true), className: "fixed bottom-8 left-1/2 -translate-x-1/2 h-16 w-16 scan-fab-teal text-white rounded-full flex items-center justify-center z-30 active:scale-90 transition-transform" }, /* @__PURE__ */ React.createElement(Icons.Scan, { className: "w-7 h-7" })), pendingBarcode && /* @__PURE__ */ React.createElement(LinkModal, { barcode: pendingBarcode, data, onLink: handleLinkBarcode, onClose: () => {
     setPendingBarcode(null);
     setTimeout(() => setScanning(true), 300);
-  } }), showPremium && /* @__PURE__ */ React.createElement(PremiumControlModal, { onClose: () => setShowPremium(false), data, onUpdateStickers: updateItemStickers }), showPurchases && /* @__PURE__ */ React.createElement(PurchasesLogModal, { onClose: () => setShowPurchases(false), data }), showBestSellers && /* @__PURE__ */ React.createElement(BestSellersModal, { onClose: () => setShowBestSellers(false), data }), showShoppingList && /* @__PURE__ */ React.createElement(ShoppingListModal, { onClose: () => setShowShoppingList(false), data }), showCheck && /* @__PURE__ */ React.createElement(ReviewModal, { onClose: () => setShowCheck(false), data, onUpdate: handleUpdate }), showLoc && /* @__PURE__ */ React.createElement(LocationModal, { onClose: () => setShowLoc(false), onSelect: (l, s) => {
+  } }), showPremium && /* @__PURE__ */ React.createElement(PremiumControlModal, { onClose: () => setShowPremium(false), data, onUpdateStickers: updateItemStickers }), showPurchases && /* @__PURE__ */ React.createElement(PurchasesLogModal, { onClose: () => setShowPurchases(false), data }), showBestSellers && /* @__PURE__ */ React.createElement(BestSellersModal, { onClose: () => setShowBestSellers(false), data }), showShoppingList && /* @__PURE__ */ React.createElement(ShoppingListModal, { onClose: () => setShowShoppingList(false), data }), showHistory && /* @__PURE__ */ React.createElement(HistoryModal, { onClose: () => setShowHistory(false) }), showBackups && /* @__PURE__ */ React.createElement(BackupsModal, { onClose: () => setShowBackups(false), onRestore: handleRestore }), showCheck && /* @__PURE__ */ React.createElement(ReviewModal, { onClose: () => setShowCheck(false), data, onUpdate: handleUpdate }), showLoc && /* @__PURE__ */ React.createElement(LocationModal, { onClose: () => setShowLoc(false), onSelect: (l, s) => {
     setLoc(l);
     setSubZone(s);
     setShowLoc(false);
   } }), scanning && /* @__PURE__ */ React.createElement(ScannerModal, { onScan: handleScan, onClose: () => setScanning(false), loc, subZone, onZone: (l, z) => { setLoc(l); setSubZone(z); } }), calibratingItem && /* @__PURE__ */ React.createElement(BottleCalibrationModal, { item: calibratingItem, onClose: () => setCalibratingItem(null), onSave: saveBottleWeights }), editItem && /* @__PURE__ */ React.createElement(QuickEditModal, { item: editItem, category: editItem?._category, initialLocation: loc, initialSubZone: subZone, onClose: () => setEditItem(null), onOpenCalibration: setCalibratingItem, onContinue: () => {
     setEditItem(null);
     setTimeout(() => setScanning(true), 300);
-  }, onUpdate: handleUpdate, scaleWeight, isScaleConnected, onConnectScale: handleConnectScale }));
+  }, onUpdate: handleUpdate, scaleWeight, scaleRaw, isScaleConnected, onConnectScale: handleConnectScale }));
 }
 const root = ReactDOM.createRoot(document.getElementById("root"));
 root.render(/* @__PURE__ */ React.createElement(ErrorBoundary, null, /* @__PURE__ */ React.createElement(App, null)));
